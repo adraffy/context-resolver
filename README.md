@@ -127,13 +127,6 @@ git submodule update --init # ens-std, and forge-std for tests
 
 The fork tests use a public archive node, or `MAINNET_RPC_URL` if set.
 
-Deploy both resolvers, for the ENSv2 root registry of the chain. `OWNER` can [name them](#primary-name).
-Without `--broadcast`, it's only a simulation:
-
-```sh
-cd contracts && OWNER=<address> forge script script/Deploy.s.sol --rpc-url <url>
-```
-
 Run the gateway:
 
 ```sh

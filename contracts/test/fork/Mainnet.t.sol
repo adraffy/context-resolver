@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {Deploy} from "../../script/Deploy.s.sol";
 import {ContextDNSResolver} from "../../src/ContextDNSResolver.sol";
 import {ContextResolver} from "../../src/ContextResolver.sol";
 import {LibGateway} from "../../src/libraries/LibGateway.sol";
@@ -94,8 +93,8 @@ contract MainnetForkTest is ResolverTest {
 
     function setUp() external {
         vm.createSelectFork(vm.envOr("MAINNET_RPC_URL", string("https://mainnet.gateway.tenderly.co")), BLOCK);
-        (resolver, dnsResolver) = new Deploy().deploy(ENSV2_MAINNET, namer);
-        assertEq(address(resolver.ROOT_REGISTRY()), address(ENSV2_MAINNET));
+        resolver = new ContextResolver(ENSV2_MAINNET, namer);
+        dnsResolver = new ContextDNSResolver(namer);
 
         Grant[] memory grants = new Grant[](1);
         grants[0] = Grant({account: alice, roleBitmap: RegistryRolesLib.ROLE_REGISTRAR});
