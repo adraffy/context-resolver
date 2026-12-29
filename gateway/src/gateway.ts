@@ -1,0 +1,37 @@
+import { CCIPReadError, type ENSRecordProvider, EZCCIP, originFromQuery, type SignerLike } from "@adraffy/ezccip";
+import { type EZCCIPServer, serveEZCCIP } from "@adraffy/ezccip/serve";
+
+export type GatewayOptions = {
+	/**
+	 * A private key, a viem `LocalAccount`, or `{ address, sign({ hash }) }`.
+	 *
+	 * For an ERC-7913 key, `sign()` returns the signature its verifier expects. `address` is only used for logs.
+	 */
+	signer: SignerLike;
+	/** Finds the records of a name. */
+	resolve: ENSRecordProvider;
+	/** Response lifetime in seconds. (default: 60) */
+	ttl?: number;
+	/** (default: random open port) */
+	port?: number;
+	/** Interface to listen on. (default: all) */
+	hostname?: string;
+	/** (default: true) */
+	log?: boolean;
+};
+
+/** Starts a gateway for `ContextResolver` and `ContextDNSResolver`: signs with the "ens" protocol. */
+export function serveGateway({ signer, resolve, ttl, port, hostname, log }: GatewayOptions): Promise<EZCCIPServer> {
+	const ezccip = new EZCCIP({ protocol: "ens", signer, ttl }).enableENSIP10({ resolve });
+	return serveEZCCIP(ezccip, {
+		...(port !== undefined && { port }),
+		...(hostname !== undefined && { hostname }),
+		...(log !== undefined && { log }),
+		parseOrigin(url) {
+			const { origin, chainId } = originFromQuery(url);
+			// without this, the response is signed for the sender, and only fails onchain
+			if (!origin) throw new CCIPReadError("add ?origin=<resolver> to the gateway url", { status: 400 });
+			return { origin, chainId };
+		},
+	});
+}
