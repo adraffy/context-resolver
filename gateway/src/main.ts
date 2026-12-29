@@ -24,7 +24,7 @@ const gateway = await serveGateway({
 	port: Number(PORT),
 });
 
-const signer = gateway.ezccip.signerAddress!;
+const signer = gateway.ezccip.protocol.signerAddress!;
 for (const resolver of RESOLVERS.split(",").filter(Boolean)) {
 	const origin = getAddress(resolver.trim() as Address);
 	const url = gatewayURL(PUBLIC_URL ?? gateway.endpoint, { origin, ...(CHAIN_ID && { chainId: Number(CHAIN_ID) }) });

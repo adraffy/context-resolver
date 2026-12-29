@@ -8,7 +8,10 @@ a **context** says who signs and where to ask, so everybody can share the same t
 | [`ContextResolver`](contracts/src/ContextResolver.sol) | `ccip-context` text record | yes: onchain first, then the gateway |
 | [`ContextDNSResolver`](contracts/src/ContextDNSResolver.sol) | DNSSEC TXT record: `ENS1 <resolver> <context>` | no |
 
-[`gateway/`](gateway) is a CCIP-Read server for both.
+Bring your own gateway: any CCIP-Read server that [signs for the resolver](#context) works.
+
+- [**Make a gateway**](docs/gateway.md) from a blank project, with [ezccip](https://github.com/adraffy/ezccip.js)
+- [`gateway/`](gateway) is a demo, and what the tests use
 
 This is a new version of [TheOffchainResolver](https://etherscan.io/address/0x84c5AdB77dd9f362A1a3480009992d8d47325dc3#code) (TOR)
 for ENSv2, based on [`SharedResolver`](https://github.com/ensdomains/contracts-v2/pull/421). Not audited or deployed.
@@ -127,7 +130,7 @@ git submodule update --init # ens-std, and forge-std for tests
 
 The fork tests use a public archive node, or `MAINNET_RPC_URL` if set.
 
-Run the gateway:
+Run the demo gateway:
 
 ```sh
 cd gateway
@@ -138,7 +141,7 @@ bun start            # prints the context for each of RESOLVERS
 - it uses ezccip, so its URL needs `?origin=<resolver>`: the printed context has it, and requests without it are rejected
 - for another source, or a signer that isn't a private key, use [`serveGateway()`](gateway/src/gateway.ts)
 
-### Gateway records
+### Records of the demo gateway
 
 `RECORDS` is a file with records by name. `*.raffy.eth` answers any name below `raffy.eth` without its own.
 

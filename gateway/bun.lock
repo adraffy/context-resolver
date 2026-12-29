@@ -5,7 +5,7 @@
     "": {
       "name": "context-gateway",
       "dependencies": {
-        "@adraffy/ezccip": "0.2.0",
+        "@adraffy/ezccip": "0.3.0",
         "viem": "^2.58.16",
       },
       "devDependencies": {
@@ -19,7 +19,7 @@
   "packages": {
     "@adraffy/ens-normalize": ["@adraffy/ens-normalize@1.11.1", "", {}, "sha512-nhCBV3quEgesuf7c7KYfperqSS14T8bYuvJ8PcLJp6znkZpFc0AuW4qBtr8eKVyPPe/8RSr7sglCWPU5eaxwKQ=="],
 
-    "@adraffy/ezccip": ["@adraffy/ezccip@0.2.0", "", { "dependencies": { "abitype": "^1.2.3" }, "peerDependencies": { "viem": "^2.30.0" } }, "sha512-2TCBEZBeRhNfWuDsJ1WuWZzdEC6TeZyVUX0+5uc1vIa5VcJzLpZQtRUKWF0hgdPD5Zla05FSlodW7t0wvjlJrA=="],
+    "@adraffy/ezccip": ["@adraffy/ezccip@0.3.0", "", { "dependencies": { "abitype": "^1.2.3" }, "peerDependencies": { "viem": "^2.30.0" } }, "sha512-1BNVmr9p70T3TFF9Q2Yu9xl46fvpb45B6KQcfmA514V1iKbFUEwOtUS9RWwSXxnO+P6SwI/HvGbdgjjDv7gVTg=="],
 
     "@biomejs/biome": ["@biomejs/biome@2.6.8", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.8", "@biomejs/cli-android-x64": "2.6.8", "@biomejs/cli-darwin-arm64": "2.6.8", "@biomejs/cli-darwin-x64": "2.6.8", "@biomejs/cli-linux-arm64": "2.6.8", "@biomejs/cli-linux-arm64-musl": "2.6.8", "@biomejs/cli-linux-x64": "2.6.8", "@biomejs/cli-linux-x64-musl": "2.6.8", "@biomejs/cli-win32-arm64": "2.6.8", "@biomejs/cli-win32-x64": "2.6.8" }, "bin": { "biome": "bin/biome" } }, "sha512-kqZUFvX6/aYQOmzfRN5ANcfNS9wLH4aHLWWP/dQKyhRZVoA6rdWszA7DGugFcxPbMiznUyVYyukVl+ExZN4PQA=="],
 

@@ -11,7 +11,7 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@adraffy/ezccip": "0.2.0",
+		"@adraffy/ezccip": "0.3.0",
 		"viem": "^2.58.16"
 	},
 	"devDependencies": {

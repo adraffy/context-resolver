@@ -1,4 +1,11 @@
-import { CCIPReadError, type ENSRecordProvider, EZCCIP, originFromQuery, type SignerLike } from "@adraffy/ezccip";
+import {
+	CCIPReadError,
+	type ENSRecordProvider,
+	EZCCIP,
+	ensProtocol,
+	originFromQuery,
+	type SignerLike,
+} from "@adraffy/ezccip";
 import { type EZCCIPServer, serveEZCCIP } from "@adraffy/ezccip/serve";
 
 export type GatewayOptions = {
@@ -22,7 +29,7 @@ export type GatewayOptions = {
 
 /** Starts a gateway for `ContextResolver` and `ContextDNSResolver`: signs with the "ens" protocol. */
 export function serveGateway({ signer, resolve, ttl, port, hostname, log }: GatewayOptions): Promise<EZCCIPServer> {
-	const ezccip = new EZCCIP({ protocol: "ens", signer, ttl }).enableENSIP10({ resolve });
+	const ezccip = new EZCCIP({ protocol: ensProtocol(signer), ttl }).enableENSIP10({ resolve });
 	return serveEZCCIP(ezccip, {
 		...(port !== undefined && { port }),
 		...(hostname !== undefined && { hostname }),
