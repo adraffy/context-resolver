@@ -45,6 +45,11 @@ The contracts check that the given signer signed, instead of recovering who did.
 
 Setters, approvals, and ownership are the same as `SharedResolver`. Without a context, so is everything else.
 
+> [!NOTE]
+> Like the `PublicResolver`, existing records stay when a name gets a new owner. New owners should call `clear(name)` first.
+> It removes everything set for that name, including `ccip.context`: otherwise, the gateway of the previous owner still
+> answers for missing records. Subnames have their own records, and are cleared separately.
+
 ### How a record is resolved
 
 | Onchain value | Onchain-only | Context | Answer |
