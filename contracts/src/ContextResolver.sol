@@ -4,9 +4,9 @@ pragma solidity 0.8.30;
 import {IContextResolver} from "./interfaces/IContextResolver.sol";
 import {LibContext} from "./libraries/LibContext.sol";
 import {LibGateway, OffchainLookup} from "./libraries/LibGateway.sol";
-import {ISharedResolver} from "./vendor/contracts-v2/ISharedResolver.sol";
-import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH, ENSIP19} from "./vendor/ens-contracts/ENSIP19.sol";
-import {IRegistry} from "./vendor/ens-std/IRegistry.sol";
+import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH, ENSIP19} from "ens-std/ENSIP19.sol";
+import {ISharedResolver} from "ens-std/IRecordResolver.sol";
+import {IRegistry} from "ens-std/IRegistry.sol";
 import {
     IABIResolver,
     IABISetter,
@@ -27,11 +27,11 @@ import {
     ITextResolver,
     ITextSetter,
     ResolverFeatures
-} from "./vendor/ens-std/IResolverProfiles.sol";
-import {IERC165, IERC7996} from "./vendor/ens-std/IStandards.sol";
-import {LibIntrospection} from "./vendor/ens-std/LibIntrospection.sol";
-import {LibResolution} from "./vendor/ens-std/LibResolution.sol";
-import {NameCoder} from "./vendor/ens-std/NameCoder.sol";
+} from "ens-std/IResolverProfiles.sol";
+import {IERC165, IERC7996} from "ens-std/IStandards.sol";
+import {LibIntrospection} from "ens-std/LibIntrospection.sol";
+import {LibResolution} from "ens-std/LibResolution.sol";
+import {NameCoder} from "ens-std/NameCoder.sol";
 
 /// @notice SharedResolver with an offchain fallback that each name configures for itself.
 ///

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity >=0.8.24;
 
-import {IOwnedRegistry, IRegistry} from "../../src/vendor/ens-std/IRegistry.sol";
-import {IERC165} from "../../src/vendor/ens-std/IStandards.sol";
+import {IOwnedRegistry, IRegistry} from "ens-std/IRegistry.sol";
+import {IERC165} from "ens-std/IStandards.sol";
 
 /// @dev ENSv2 registry where anyone can set anything.
 contract MockRegistry is IOwnedRegistry, IERC165 {

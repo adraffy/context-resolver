@@ -4,9 +4,9 @@ pragma solidity ^0.8.24;
 import {ContextDNSResolver} from "../src/ContextDNSResolver.sol";
 import {LibContext} from "../src/libraries/LibContext.sol";
 import {LibGateway} from "../src/libraries/LibGateway.sol";
-import {IExtendedDNSResolver, ITextResolver, ResolverFeatures} from "../src/vendor/ens-std/IResolverProfiles.sol";
-import {LibIntrospection} from "../src/vendor/ens-std/LibIntrospection.sol";
-import {NameCoder} from "../src/vendor/ens-std/NameCoder.sol";
+import {IExtendedDNSResolver, ITextResolver, ResolverFeatures} from "ens-std/IResolverProfiles.sol";
+import {LibIntrospection} from "ens-std/LibIntrospection.sol";
+import {NameCoder} from "ens-std/NameCoder.sol";
 import {MockOffchainDNSResolver} from "./mocks/MockOffchainDNSResolver.sol";
 import {ResolverTest} from "./ResolverTest.sol";
 

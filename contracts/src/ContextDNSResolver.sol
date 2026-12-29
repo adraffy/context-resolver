@@ -3,8 +3,8 @@ pragma solidity 0.8.30;
 
 import {LibContext} from "./libraries/LibContext.sol";
 import {LibGateway, OffchainLookup} from "./libraries/LibGateway.sol";
-import {IExtendedDNSResolver, IExtendedResolver, ResolverFeatures} from "./vendor/ens-std/IResolverProfiles.sol";
-import {IERC165, IERC7996} from "./vendor/ens-std/IStandards.sol";
+import {IExtendedDNSResolver, IExtendedResolver, ResolverFeatures} from "ens-std/IResolverProfiles.sol";
+import {IERC165, IERC7996} from "ens-std/IStandards.sol";
 
 /// @notice Resolver for DNS names that answers from the gateway named in the DNSSEC "ENS1" TXT record.
 ///

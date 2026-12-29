@@ -5,10 +5,9 @@ import {ContextResolver} from "../src/ContextResolver.sol";
 import {IContextResolver} from "../src/interfaces/IContextResolver.sol";
 import {LibContext} from "../src/libraries/LibContext.sol";
 import {LibGateway, OffchainLookup} from "../src/libraries/LibGateway.sol";
-import {ISharedResolver} from "../src/vendor/contracts-v2/ISharedResolver.sol";
-import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH} from "../src/vendor/ens-contracts/ENSIP19.sol";
-import {IRecordResolver} from "../src/vendor/ens-std/IPermissionedResolver.sol";
-import {IRegistry} from "../src/vendor/ens-std/IRegistry.sol";
+import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH} from "ens-std/ENSIP19.sol";
+import {IRecordResolver, ISharedResolver} from "ens-std/IRecordResolver.sol";
+import {IRegistry} from "ens-std/IRegistry.sol";
 import {
     IAddrResolver,
     IAddressResolver,
@@ -18,10 +17,10 @@ import {
     INameResolver,
     IPubkeyResolver,
     ITextResolver
-} from "../src/vendor/ens-std/IResolverProfiles.sol";
-import {LibIntrospection} from "../src/vendor/ens-std/LibIntrospection.sol";
-import {LibResolution} from "../src/vendor/ens-std/LibResolution.sol";
-import {NameCoder} from "../src/vendor/ens-std/NameCoder.sol";
+} from "ens-std/IResolverProfiles.sol";
+import {LibIntrospection} from "ens-std/LibIntrospection.sol";
+import {LibResolution} from "ens-std/LibResolution.sol";
+import {NameCoder} from "ens-std/NameCoder.sol";
 import {MockRegistry} from "./mocks/MockRegistry.sol";
 import {MockFixed} from "./mocks/MockSigners.sol";
 import {ResolverTest} from "./ResolverTest.sol";

@@ -2,7 +2,7 @@
 pragma solidity >=0.8.24;
 
 import {OffchainLookup} from "../../src/libraries/LibGateway.sol";
-import {IExtendedDNSResolver} from "../../src/vendor/ens-std/IResolverProfiles.sol";
+import {IExtendedDNSResolver} from "ens-std/IResolverProfiles.sol";
 
 /// @dev How ENSv1 `OffchainDNSResolver` relays a lookup, after it has verified the TXT record.
 ///      https://github.com/ensdomains/ens-contracts/blob/staging/contracts/dnsregistrar/OffchainDNSResolver.sol

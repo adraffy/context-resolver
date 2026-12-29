@@ -94,10 +94,12 @@ Also not included from `SharedResolver`: `DelegatedContractNamer`.
 Requires [Foundry](https://getfoundry.sh) and [Bun](https://bun.sh).
 
 ```sh
-git submodule update --init # forge-std, for tests
-cd contracts && forge test
-cd gateway && bun install && bun test # end to end, uses anvil
+git submodule update --init # ens-std, and forge-std for tests
+(cd contracts && forge test)
+(cd gateway && bun install && bun test) # end to end, uses anvil
 ```
+
+`contracts/test/SharedResolverParity.t.sol` is the test suite of `SharedResolver`, run against `ContextResolver`.
 
 Run the gateway:
 
@@ -110,19 +112,12 @@ bun start            # prints the context for each of RESOLVERS
 - [`records.json`](gateway/records.json) has the records by name. `*.raffy.eth` answers any name below `raffy.eth` without its own
 - for another source, or a signer that isn't a private key, use [`serveGateway()`](gateway/src/gateway.ts)
 
-### Vendored code
+### Dependencies
 
-`contracts/src/vendor` has copies, so there are no dependencies. The first line of each file has its source.
-
-[ens-std](https://github.com/ensdomains/ens-std) is still changing. To update the copies, or check that they weren't edited:
-
-```sh
-contracts/tools/sync-ens-std.sh <ens-std checkout>
-contracts/tools/sync-ens-std.sh <ens-std checkout> --check
-```
-
-`test/SharedResolverParity.t.sol` is the test suite of `SharedResolver`, run against `ContextResolver`.
+- [ens-std](https://github.com/ensdomains/ens-std): ENS interfaces and libraries, as a submodule. It's still changing, so it's pinned to a commit.
+  To update: `cd contracts && forge update lib/ens-std`, then run the tests
+- `contracts/src/vendor/openzeppelin` has copies of two interfaces, ERC-1271 and ERC-7913. The first line of each file has its source
 
 ## License
 
-[MIT](LICENSE). Vendored files are MIT too, and belong to their authors: ENS Labs and OpenZeppelin.
+[MIT](LICENSE). The vendored OpenZeppelin interfaces are MIT too.

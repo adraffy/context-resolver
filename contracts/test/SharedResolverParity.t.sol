@@ -7,14 +7,13 @@ pragma solidity ^0.8.24;
 import {Test, Vm} from "forge-std/Test.sol";
 
 import {ContextResolver} from "../src/ContextResolver.sol";
-import {ISharedResolver} from "../src/vendor/contracts-v2/ISharedResolver.sol";
-import {CHAIN_ID_ETH, COIN_TYPE_DEFAULT, COIN_TYPE_ETH, ENSIP19} from "../src/vendor/ens-contracts/ENSIP19.sol";
-import {IRecordResolver} from "../src/vendor/ens-std/IPermissionedResolver.sol";
-import {IRegistry} from "../src/vendor/ens-std/IRegistry.sol";
-import "../src/vendor/ens-std/IResolverProfiles.sol";
-import {IERC165, IERC7996} from "../src/vendor/ens-std/IStandards.sol";
-import {LibIntrospection} from "../src/vendor/ens-std/LibIntrospection.sol";
-import {NameCoder} from "../src/vendor/ens-std/NameCoder.sol";
+import {CHAIN_ID_ETH, COIN_TYPE_DEFAULT, COIN_TYPE_ETH, ENSIP19} from "ens-std/ENSIP19.sol";
+import {IRecordResolver, ISharedResolver} from "ens-std/IRecordResolver.sol";
+import {IRegistry} from "ens-std/IRegistry.sol";
+import "ens-std/IResolverProfiles.sol";
+import {IERC165, IERC7996} from "ens-std/IStandards.sol";
+import {LibIntrospection} from "ens-std/LibIntrospection.sol";
+import {NameCoder} from "ens-std/NameCoder.sol";
 import {MockRegistry} from "./mocks/MockRegistry.sol";
 
 bytes4 constant TEST_SELECTOR = 0x12345678;

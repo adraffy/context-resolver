@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity >=0.8.13;
 
-import {ISharedResolver} from "../vendor/contracts-v2/ISharedResolver.sol";
+import {ISharedResolver} from "ens-std/IRecordResolver.sol";
 
 /// @notice A shared resolver that answers what it can onchain, and the rest from the gateway in its context.
 /// @dev Interface selector: `0x174adc0c`

@@ -4,7 +4,7 @@ pragma solidity >=0.8.24;
 import {Test, Vm} from "forge-std/Test.sol";
 
 import {LibGateway, OffchainLookup} from "../src/libraries/LibGateway.sol";
-import {IExtendedResolver, IMulticallable} from "../src/vendor/ens-std/IResolverProfiles.sol";
+import {IExtendedResolver, IMulticallable} from "ens-std/IResolverProfiles.sol";
 
 /// @dev Helpers to play the client and the gateway.
 abstract contract ResolverTest is Test {
