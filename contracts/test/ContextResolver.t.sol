@@ -4,7 +4,8 @@ pragma solidity ^0.8.24;
 import {ContextResolver} from "../src/ContextResolver.sol";
 import {IContextResolver} from "../src/interfaces/IContextResolver.sol";
 import {LibContext} from "../src/libraries/LibContext.sol";
-import {LibGateway, OffchainLookup} from "../src/libraries/LibGateway.sol";
+import {LibGateway} from "../src/libraries/LibGateway.sol";
+import {EIP3668, OffchainLookup} from "ens-std/EIP3668.sol";
 import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH} from "ens-std/ENSIP19.sol";
 import {IRecordResolver, ISharedResolver} from "ens-std/IRecordResolver.sol";
 import {IRegistry} from "ens-std/IRegistry.sol";
@@ -58,12 +59,12 @@ contract ContextResolverTest is ResolverTest {
         resolver.setText(name_, CONTEXT_KEY, makeContext(signer));
     }
 
-    function _lookup(bytes memory name_, bytes memory data) internal view returns (Lookup memory) {
+    function _lookup(bytes memory name_, bytes memory data) internal view returns (EIP3668.Params memory) {
         return expectLookup(address(resolver), resolveCall(name_, data));
     }
 
-    function _sign(Lookup memory lu, bytes memory result) internal view returns (bytes memory) {
-        return sign(gateway, address(resolver), lu.request, result);
+    function _sign(EIP3668.Params memory lu, bytes memory result) internal view returns (bytes memory) {
+        return sign(gateway, address(resolver), lu.callData, result);
     }
 
     function _unsupported(bytes4 selector) internal pure returns (bytes memory) {
@@ -96,27 +97,27 @@ contract ContextResolverTest is ResolverTest {
     }
 
     function test_single_offchain() external view {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         assertEq(lu.urls.length, 1);
         assertEq(lu.urls[0], URL);
-        assertEq(lu.request, resolveCall(name, avatar));
-        assertEq(lu.callback, resolver.resolveCallback.selector);
+        assertEq(lu.callData, resolveCall(name, avatar));
+        assertEq(lu.callbackFunction, resolver.resolveCallback.selector);
         expectAnswer(lu, _sign(lu, abi.encode("offchain")), abi.encode("offchain"));
     }
 
     function test_single_offchain_null() external view {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         expectAnswer(lu, _sign(lu, abi.encode("")), abi.encode(""));
     }
 
     function test_single_offchain_error() external view {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         bytes memory err = abi.encodeWithSelector(UnreachableName.selector, name);
         expectError(lu, _sign(lu, err), err);
     }
 
     function test_single_offchain_nestedLookup() external view {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         bytes memory err = abi.encodeWithSelector(
             OffchainLookup.selector, address(resolver), new string[](0), "", resolver.resolveCallback.selector, ""
         );
@@ -131,7 +132,7 @@ contract ContextResolverTest is ResolverTest {
     }
 
     function test_single_unknownProfile() external {
-        Lookup memory lu = _lookup(name, pubkey);
+        EIP3668.Params memory lu = _lookup(name, pubkey);
         bytes memory answer = abi.encode(uint256(1), uint256(2));
         expectAnswer(lu, _sign(lu, answer), answer);
 
@@ -163,7 +164,7 @@ contract ContextResolverTest is ResolverTest {
 
     function test_manyUrls() external {
         resolver.setText(name, CONTEXT_KEY, string.concat(makeContext(gateway.addr), " https://b.example/{data}"));
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         assertEq(lu.urls.length, 2);
         assertEq(lu.urls[0], URL);
         assertEq(lu.urls[1], "https://b.example/{data}");
@@ -261,8 +262,8 @@ contract ContextResolverTest is ResolverTest {
 
     function test_multicall_mixed() external {
         resolver.setText(name, "url", "onchain");
-        Lookup memory lu = _lookup(name, multicallData(toArray(avatar, url, contenthash)));
-        assertEq(lu.request, resolveCall(name, multicallData(toArray(avatar, contenthash))), "only missing");
+        EIP3668.Params memory lu = _lookup(name, multicallData(toArray(avatar, url, contenthash)));
+        assertEq(lu.callData, resolveCall(name, multicallData(toArray(avatar, contenthash))), "only missing");
         expectAnswer(
             lu,
             _sign(lu, abi.encode(toArray(abi.encode("offchain"), abi.encode(hex"1234")))),
@@ -296,16 +297,16 @@ contract ContextResolverTest is ResolverTest {
         if (missing == 0) {
             assertEq(resolver.resolve(name, multicallData(calls)), abi.encode(answers));
         } else {
-            Lookup memory lu = _lookup(name, multicallData(calls));
-            assertEq(lu.request, resolveCall(name, multicallData(asked)));
+            EIP3668.Params memory lu = _lookup(name, multicallData(calls));
+            assertEq(lu.callData, resolveCall(name, multicallData(asked)));
             expectAnswer(lu, _sign(lu, abi.encode(offchain)), abi.encode(answers));
         }
     }
 
     function test_multicall_explicitNull() external {
         resolver.setRecordOnchainOnly(name, avatar, true);
-        Lookup memory lu = _lookup(name, multicallData(toArray(avatar, url)));
-        assertEq(lu.request, resolveCall(name, multicallData(toArray(url))));
+        EIP3668.Params memory lu = _lookup(name, multicallData(toArray(avatar, url)));
+        assertEq(lu.callData, resolveCall(name, multicallData(toArray(url))));
         expectAnswer(
             lu, _sign(lu, abi.encode(toArray(abi.encode("U")))), abi.encode(toArray(abi.encode(""), abi.encode("U")))
         );
@@ -314,13 +315,13 @@ contract ContextResolverTest is ResolverTest {
     /// @dev Onchain records survive a gateway that doesn't know the name.
     function test_multicall_gatewayError() external {
         resolver.setText(name, "url", "onchain");
-        Lookup memory lu = _lookup(name, multicallData(toArray(avatar, url)));
+        EIP3668.Params memory lu = _lookup(name, multicallData(toArray(avatar, url)));
         bytes memory err = abi.encodeWithSelector(UnreachableName.selector, name);
         expectAnswer(lu, _sign(lu, err), abi.encode(toArray(err, abi.encode("onchain"))));
     }
 
     function test_multicall_wrongCount() external view {
-        Lookup memory lu = _lookup(name, multicallData(toArray(avatar, url)));
+        EIP3668.Params memory lu = _lookup(name, multicallData(toArray(avatar, url)));
         bytes memory result = abi.encode(toArray(abi.encode("A")));
         expectError(lu, _sign(lu, result), abi.encodeWithSelector(LibGateway.InvalidResponseResult.selector, result));
     }
@@ -369,7 +370,7 @@ contract ContextResolverTest is ResolverTest {
         _expectContext(NameCoder.encode("other.eth"), address(0), 0);
         _expectContext(hex"00", address(0), 0);
 
-        Lookup memory lu = _lookup(wildName, avatar);
+        EIP3668.Params memory lu = _lookup(wildName, avatar);
         expectAnswer(lu, _sign(lu, abi.encode("wild")), abi.encode("wild"));
     }
 
@@ -456,19 +457,19 @@ contract ContextResolverTest is ResolverTest {
     }
 
     function test_callback_wrongSigner() external view {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         expectError(
-            lu, sign(otherGateway, address(resolver), lu.request, abi.encode("evil")), _invalidSignature(gateway.addr)
+            lu, sign(otherGateway, address(resolver), lu.callData, abi.encode("evil")), _invalidSignature(gateway.addr)
         );
     }
 
     function test_callback_wrongResolver() external view {
-        Lookup memory lu = _lookup(name, avatar);
-        expectError(lu, sign(gateway, address(1), lu.request, abi.encode("A")), _invalidSignature(gateway.addr));
+        EIP3668.Params memory lu = _lookup(name, avatar);
+        expectError(lu, sign(gateway, address(1), lu.callData, abi.encode("A")), _invalidSignature(gateway.addr));
     }
 
     function test_callback_wrongRequest() external view {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         expectError(
             lu,
             sign(gateway, address(resolver), resolveCall(name, url), abi.encode("U")),
@@ -477,15 +478,15 @@ contract ContextResolverTest is ResolverTest {
     }
 
     function test_callback_modifiedResult() external view {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         (, uint64 expires, bytes memory signature) = abi.decode(_sign(lu, abi.encode("A")), (bytes, uint64, bytes));
         expectError(lu, abi.encode(abi.encode("B"), expires, signature), _invalidSignature(gateway.addr));
     }
 
     function test_callback_expires() external {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         uint64 expires = uint64(block.timestamp + 60);
-        bytes memory response = sign(gateway, address(resolver), lu.request, abi.encode("A"), expires);
+        bytes memory response = sign(gateway, address(resolver), lu.callData, abi.encode("A"), expires);
         vm.warp(expires);
         expectAnswer(lu, response, abi.encode("A"));
         vm.warp(expires + 1);
@@ -494,7 +495,7 @@ contract ContextResolverTest is ResolverTest {
 
     /// @dev Replacing the signer applies immediately.
     function test_callback_rotatedSigner() external {
-        Lookup memory lu = _lookup(name, avatar);
+        EIP3668.Params memory lu = _lookup(name, avatar);
         bytes memory response = _sign(lu, abi.encode("A"));
         _setContext(name, otherGateway.addr);
         expectError(lu, response, _invalidSignature(otherGateway.addr));
@@ -504,17 +505,17 @@ contract ContextResolverTest is ResolverTest {
     function test_callback_forgedExtraData() external {
         vm.prank(bob);
         _setContext(bobName, otherGateway.addr);
-        Lookup memory lu = _lookup(bobName, avatar);
+        EIP3668.Params memory lu = _lookup(bobName, avatar);
         lu.extraData = abi.encode(name, avatar);
-        lu.request = resolveCall(name, avatar);
+        lu.callData = resolveCall(name, avatar);
         expectError(
-            lu, sign(otherGateway, address(resolver), lu.request, abi.encode("evil")), _invalidSignature(gateway.addr)
+            lu, sign(otherGateway, address(resolver), lu.callData, abi.encode("evil")), _invalidSignature(gateway.addr)
         );
     }
 
     function test_callback_setMeanwhile() external {
-        Lookup memory one = _lookup(name, avatar);
-        Lookup memory two = _lookup(name, multicallData(toArray(avatar, url)));
+        EIP3668.Params memory one = _lookup(name, avatar);
+        EIP3668.Params memory two = _lookup(name, multicallData(toArray(avatar, url)));
         bytes memory response = _sign(two, abi.encode(toArray(abi.encode("A"), abi.encode("U"))));
         resolver.setText(name, "avatar", "onchain");
         expectAnswer(one, _sign(one, abi.encode("A")), abi.encode("onchain"));

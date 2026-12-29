@@ -2,10 +2,7 @@
 pragma solidity >=0.8.24;
 
 import {LibSigner} from "./LibSigner.sol";
-
-/// @dev https://eips.ethereum.org/EIPS/eip-3668
-///      Error selector: `0x556f1830`
-error OffchainLookup(address sender, string[] urls, bytes callData, bytes4 callbackFunction, bytes extraData);
+import {OffchainLookup} from "ens-std/EIP3668.sol";
 
 /// @dev The "ENS" signed gateway response, from ensdomains/offchain-resolver `SignatureVerifier.sol`,
 ///      except the signer is given (ERC-7913) instead of recovered.

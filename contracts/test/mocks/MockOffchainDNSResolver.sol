@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity >=0.8.24;
 
-import {OffchainLookup} from "../../src/libraries/LibGateway.sol";
+import {EIP3668, OffchainLookup} from "ens-std/EIP3668.sol";
 import {IExtendedDNSResolver} from "ens-std/IResolverProfiles.sol";
 
 /// @dev How ENSv1 `OffchainDNSResolver` relays a lookup, after it has verified the TXT record.
@@ -36,11 +36,14 @@ contract MockOffchainDNSResolver {
             mstore(add(v, 4), sub(mload(v), 4))
             v := add(v, 4)
         }
-        (address sender, string[] memory urls, bytes memory callData, bytes4 callback, bytes memory extraData) =
-            abi.decode(v, (address, string[], bytes, bytes4, bytes));
-        require(sender == target, "InvalidOperation");
+        EIP3668.Params memory p = EIP3668.decode(v);
+        require(p.sender == target, "InvalidOperation");
         revert OffchainLookup(
-            address(this), urls, callData, this.resolveCallback.selector, abi.encode(name, extraData, callback)
+            address(this),
+            p.urls,
+            p.callData,
+            this.resolveCallback.selector,
+            abi.encode(name, p.extraData, p.callbackFunction)
         );
     }
 }

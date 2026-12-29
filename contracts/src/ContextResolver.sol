@@ -3,7 +3,8 @@ pragma solidity 0.8.30;
 
 import {IContextResolver} from "./interfaces/IContextResolver.sol";
 import {LibContext} from "./libraries/LibContext.sol";
-import {LibGateway, OffchainLookup} from "./libraries/LibGateway.sol";
+import {LibGateway} from "./libraries/LibGateway.sol";
+import {OffchainLookup} from "ens-std/EIP3668.sol";
 import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH, ENSIP19} from "ens-std/ENSIP19.sol";
 import {ISharedResolver} from "ens-std/IRecordResolver.sol";
 import {IRegistry} from "ens-std/IRegistry.sol";

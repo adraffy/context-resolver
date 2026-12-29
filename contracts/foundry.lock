@@ -1,0 +1,11 @@
+{
+  "contracts/lib/ens-std": {
+    "branch": {
+      "name": "main",
+      "rev": "fd7f26bac80c0f59a5e6aff3a6181974a4f725ab"
+    }
+  },
+  "contracts/lib/forge-std": {
+    "rev": "77041d2ce690e692d6e03cc812b57d1ddaa4d505"
+  }
+}

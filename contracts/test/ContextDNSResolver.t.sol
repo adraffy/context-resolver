@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {ContextDNSResolver} from "../src/ContextDNSResolver.sol";
 import {LibContext} from "../src/libraries/LibContext.sol";
 import {LibGateway} from "../src/libraries/LibGateway.sol";
+import {EIP3668} from "ens-std/EIP3668.sol";
 import {IExtendedDNSResolver, ITextResolver, ResolverFeatures} from "ens-std/IResolverProfiles.sol";
 import {LibIntrospection} from "ens-std/LibIntrospection.sol";
 import {NameCoder} from "ens-std/NameCoder.sol";
@@ -28,22 +29,22 @@ contract ContextDNSResolverTest is ResolverTest {
     }
 
     function test_resolve() external view {
-        Lookup memory lu = expectLookup(address(resolver), _call(makeContext(gateway.addr)));
+        EIP3668.Params memory lu = expectLookup(address(resolver), _call(makeContext(gateway.addr)));
         assertEq(lu.urls.length, 1);
         assertEq(lu.urls[0], URL);
-        assertEq(lu.request, resolveCall(name, avatar));
-        expectAnswer(lu, sign(gateway, address(resolver), lu.request, abi.encode("A")), abi.encode("A"));
+        assertEq(lu.callData, resolveCall(name, avatar));
+        expectAnswer(lu, sign(gateway, address(resolver), lu.callData, abi.encode("A")), abi.encode("A"));
     }
 
     function test_resolve_multicall() external view {
         bytes memory data = multicallData(toArray(avatar, avatar));
-        Lookup memory lu = expectLookup(
+        EIP3668.Params memory lu = expectLookup(
             address(resolver),
             abi.encodeCall(IExtendedDNSResolver.resolve, (name, data, bytes(makeContext(gateway.addr))))
         );
-        assertEq(lu.request, resolveCall(name, data));
+        assertEq(lu.callData, resolveCall(name, data));
         bytes memory answer = abi.encode(toArray(abi.encode("A"), abi.encode("B")));
-        expectAnswer(lu, sign(gateway, address(resolver), lu.request, answer), answer);
+        expectAnswer(lu, sign(gateway, address(resolver), lu.callData, answer), answer);
     }
 
     function test_resolve_invalidContext() external {
@@ -52,27 +53,27 @@ contract ContextDNSResolverTest is ResolverTest {
     }
 
     function test_resolve_wrongSigner() external view {
-        Lookup memory lu = expectLookup(address(resolver), _call(makeContext(gateway.addr)));
+        EIP3668.Params memory lu = expectLookup(address(resolver), _call(makeContext(gateway.addr)));
         expectError(
             lu,
-            sign(otherGateway, address(resolver), lu.request, abi.encode("evil")),
+            sign(otherGateway, address(resolver), lu.callData, abi.encode("evil")),
             abi.encodeWithSelector(LibGateway.InvalidResponseSignature.selector, abi.encodePacked(gateway.addr))
         );
     }
 
     function test_resolve_gatewayError() external view {
-        Lookup memory lu = expectLookup(address(resolver), _call(makeContext(gateway.addr)));
+        EIP3668.Params memory lu = expectLookup(address(resolver), _call(makeContext(gateway.addr)));
         bytes memory err = abi.encodeWithSelector(UnreachableName.selector, name);
-        expectError(lu, sign(gateway, address(resolver), lu.request, err), err);
+        expectError(lu, sign(gateway, address(resolver), lu.callData, err), err);
     }
 
     /// @dev ENSv1 `OffchainDNSResolver` repacks `extraData` as `(bytes, address)`.
     function test_resolve_throughENSv1() external {
         MockOffchainDNSResolver v1 = new MockOffchainDNSResolver();
         bytes memory context = bytes(makeContext(gateway.addr));
-        Lookup memory lu =
+        EIP3668.Params memory lu =
             expectLookup(address(v1), abi.encodeCall(v1.resolve, (address(resolver), name, avatar, context)));
-        assertEq(lu.request, resolveCall(name, avatar));
-        expectAnswer(lu, sign(gateway, address(resolver), lu.request, abi.encode("A")), abi.encode("A"));
+        assertEq(lu.callData, resolveCall(name, avatar));
+        expectAnswer(lu, sign(gateway, address(resolver), lu.callData, abi.encode("A")), abi.encode("A"));
     }
 }

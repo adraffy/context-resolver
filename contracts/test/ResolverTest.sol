@@ -3,19 +3,12 @@ pragma solidity >=0.8.24;
 
 import {Test, Vm} from "forge-std/Test.sol";
 
-import {LibGateway, OffchainLookup} from "../src/libraries/LibGateway.sol";
+import {LibGateway} from "../src/libraries/LibGateway.sol";
+import {EIP3668, OffchainLookup} from "ens-std/EIP3668.sol";
 import {IExtendedResolver, IMulticallable} from "ens-std/IResolverProfiles.sol";
 
 /// @dev Helpers to play the client and the gateway.
 abstract contract ResolverTest is Test {
-    struct Lookup {
-        address sender;
-        string[] urls;
-        bytes request;
-        bytes4 callback;
-        bytes extraData;
-    }
-
     string constant URL = "https://gateway.example/";
 
     Vm.Wallet gateway = vm.createWallet("gateway");
@@ -31,28 +24,27 @@ abstract contract ResolverTest is Test {
     }
 
     /// @dev Call and expect `OffchainLookup`.
-    function expectLookup(address target, bytes memory call) internal view returns (Lookup memory lu) {
+    function expectLookup(address target, bytes memory call) internal view returns (EIP3668.Params memory lu) {
         (bool ok, bytes memory v) = target.staticcall(call);
         assertFalse(ok, "expected revert");
         assertEq(bytes4(v), OffchainLookup.selector, "expected OffchainLookup");
-        (lu.sender, lu.urls, lu.request, lu.callback, lu.extraData) =
-            abi.decode(_skip4(v), (address, string[], bytes, bytes4, bytes));
+        lu = EIP3668.decode(_skip4(v));
         assertEq(lu.sender, target, "sender");
     }
 
     /// @dev Call the callback like a client would.
-    function finish(Lookup memory lu, bytes memory response) internal view returns (bool ok, bytes memory v) {
-        (ok, v) = lu.sender.staticcall(abi.encodeWithSelector(lu.callback, response, lu.extraData));
+    function finish(EIP3668.Params memory lu, bytes memory response) internal view returns (bool ok, bytes memory v) {
+        (ok, v) = lu.sender.staticcall(abi.encodeWithSelector(lu.callbackFunction, response, lu.extraData));
         if (ok) v = abi.decode(v, (bytes));
     }
 
-    function expectAnswer(Lookup memory lu, bytes memory response, bytes memory answer) internal view {
+    function expectAnswer(EIP3668.Params memory lu, bytes memory response, bytes memory answer) internal view {
         (bool ok, bytes memory v) = finish(lu, response);
         assertTrue(ok, vm.toString(v));
         assertEq(v, answer, "answer");
     }
 
-    function expectError(Lookup memory lu, bytes memory response, bytes memory err) internal view {
+    function expectError(EIP3668.Params memory lu, bytes memory response, bytes memory err) internal view {
         (bool ok, bytes memory v) = finish(lu, response);
         assertFalse(ok, "expected revert");
         assertEq(v, err, "error");

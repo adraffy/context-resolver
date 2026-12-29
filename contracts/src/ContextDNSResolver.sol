@@ -2,7 +2,8 @@
 pragma solidity 0.8.30;
 
 import {LibContext} from "./libraries/LibContext.sol";
-import {LibGateway, OffchainLookup} from "./libraries/LibGateway.sol";
+import {LibGateway} from "./libraries/LibGateway.sol";
+import {OffchainLookup} from "ens-std/EIP3668.sol";
 import {IExtendedDNSResolver, IExtendedResolver, ResolverFeatures} from "ens-std/IResolverProfiles.sol";
 import {IERC165, IERC7996} from "ens-std/IStandards.sol";
 
