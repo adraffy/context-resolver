@@ -163,6 +163,17 @@ contract ContextResolverTest is ResolverTest {
         _lookup(name, abi.encodeCall(IAddressResolver.addr, (bytes32(0), 0))); // not evm
     }
 
+    /// @dev `hasAddr()` is answered from the same place as `addr()`. The default address is not specific.
+    function test_defaultAddress_hasAddr() external {
+        bytes memory hasAddr60 = abi.encodeCall(IHasAddressResolver.hasAddr, (bytes32(0), COIN_TYPE_ETH));
+        _lookup(name, hasAddr60);
+        resolver.setAddress(name, COIN_TYPE_DEFAULT, abi.encodePacked(bob));
+        assertEq(resolver.resolve(name, hasAddr60), abi.encode(false));
+        resolver.setAddress(name, COIN_TYPE_ETH, abi.encodePacked(bob));
+        assertEq(resolver.resolve(name, hasAddr60), abi.encode(true));
+        _lookup(name, abi.encodeCall(IHasAddressResolver.hasAddr, (bytes32(0), 0))); // not evm
+    }
+
     function test_manyUrls() external {
         resolver.setText(name, CONTEXT_KEY, string.concat(makeContext(gateway.addr), " https://b.example/{data}"));
         EIP3668.Params memory lu = _lookup(name, avatar);
@@ -352,6 +363,47 @@ contract ContextResolverTest is ResolverTest {
             ),
             abi.encode(toArray(_unsupported(IMulticallable.multicall.selector), "", abi.encode("onchain")))
         );
+    }
+
+    /// @dev With too little gas, it has to fail: a record that ran out of gas is not a missing record.
+    function test_multicall_lowGas_onchain() external {
+        resolver.setText(name, "avatar", string(new bytes(5000)));
+        resolver.setText(name, "url", "onchain");
+        _sweepGas(resolveCall(name, multicallData(toArray(url, avatar))));
+    }
+
+    function test_multicall_lowGas_offchain() external {
+        resolver.setText(name, "avatar", string(new bytes(5000)));
+        bytes memory data = multicallData(toArray(url, avatar));
+        _sweepGas(resolveCall(name, data));
+
+        EIP3668.Params memory lu = _lookup(name, data);
+        bytes memory response = _sign(lu, abi.encode(toArray(abi.encode("offchain"))));
+        _sweepGas(abi.encodeWithSelector(lu.callbackFunction, response, lu.extraData));
+    }
+
+    /// @dev Expect that `call` has the same result with any amount of gas, unless it runs out.
+    function _sweepGas(bytes memory call) internal view {
+        uint256 enough = gasleft();
+        (bool ok, bytes memory v) = address(resolver).staticcall(call);
+        enough = 2 * (enough - gasleft());
+        bytes32 expected = keccak256(abi.encode(ok, v));
+        uint256 same;
+        for (uint256 gas_ = enough / 50; gas_ < enough; gas_ += enough / 500) {
+            uint256 ptr;
+            assembly {
+                ptr := mload(64)
+            }
+            (ok, v) = address(resolver).staticcall{gas: gas_}(call);
+            if (ok || v.length > 0) {
+                assertEq(keccak256(abi.encode(ok, v)), expected, vm.toString(gas_));
+                ++same;
+            }
+            assembly {
+                mstore(64, ptr) // reuse the memory
+            }
+        }
+        assertGt(same, 0);
     }
 
     function test_multicall_noContext() external {

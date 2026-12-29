@@ -308,8 +308,8 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
             (result, isFinal) = (abi.encode(v), v.length > 0);
         } else if (selector == IHasAddressResolver.hasAddr.selector) {
             (, uint256 coinType) = abi.decode(data[4:], (bytes32, uint256));
-            isFinal = r.addresses[coinType].length > 0;
-            result = abi.encode(isFinal);
+            // the default address isn't an address for this coin type, but it is the answer of `addr()`
+            (result, isFinal) = (abi.encode(r.addresses[coinType].length > 0), _getAddress(r, coinType).length > 0);
         } else if (selector == ITextResolver.text.selector) {
             (, string memory key) = abi.decode(data[4:], (bytes32, string));
             string memory v = r.texts[key];
@@ -454,11 +454,14 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
         lu.results = new bytes[](calls.length);
         lu.missing = new bool[](calls.length);
         for (uint256 i; i < calls.length; ++i) {
+            uint256 gasBefore = gasleft();
             // external, to capture a revert from invalid calldata
             try this.resolveOnchain(name, calls[i]) returns (bytes memory v, bool isFinal) {
                 lu.results[i] = v;
                 lu.missing[i] = !isFinal;
             } catch (bytes memory err) {
+                // running out of gas also reverts without data, but it only leaves 1/64 of the gas (EIP-150)
+                if (err.length == 0 && gasleft() < gasBefore / 63) _revert(err);
                 lu.results[i] = err;
                 // the gateway may know more profiles, but not recursive multicall()
                 lu.missing[i] = !onchainOnly && bytes4(err) == UnsupportedResolverProfile.selector

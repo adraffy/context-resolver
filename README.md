@@ -65,7 +65,8 @@ Setters, approvals, and ownership are the same as `SharedResolver`. Without a co
 - A cleared value is the same as no value, so **explicit null** is a separate setting:
   - one record: `setRecordOnchainOnly(name, text(0, "avatar"), true)`
   - the whole name: `setOnchainOnly(name, true)`
-- An onchain default address (ENSIP-19) counts as a value for every EVM coin type: it's used before asking the gateway for that coin type
+- An onchain default address (ENSIP-19) counts as a value for every EVM coin type: it's used before asking the gateway for that coin type.
+  `hasAddr()` isn't asked either: like in `SharedResolver`, it's `false` for a coin type that only has the default
 - Profiles the contract doesn't know are asked from the gateway
 - `resolve(multicall)` only asks the gateway for the missing records and puts the answers in place. If nothing is missing, there is no lookup
 - `addr(node)` and `addr(node, coinType)` can be called directly, but only answer from onchain records: a gateway needs the name, not the node
@@ -75,8 +76,9 @@ Setters, approvals, and ownership are the same as `SharedResolver`. Without a co
 
 The nearest one: from the name itself, then up through the names above it.
 
-- Only from names that use this resolver now (in the ENSv2 registries, including by wildcard), so what's left behind by a name that moved is ignored
+- Only from names that use this resolver now (in the ENSv2 registries, including by wildcard). What a name left behind is ignored after it changes its resolver, but not after it only changes its owner
 - The owner doesn't matter: if `bob.raffy.eth` uses this resolver without a context, the gateway of `raffy.eth` answers for what is missing
+- So whoever can set the context of a name also answers for the names below it. That includes an operator who is only approved for that name, and their context stays after the approval is removed
 - `setOnchainOnly(name, true)` opts out: for the name, and for names below it unless a context is set there or at the name
 
 ### Callback
