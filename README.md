@@ -55,9 +55,9 @@ Setters, approvals, and ownership are the same as `SharedResolver`. Without a co
 | Onchain value | Onchain-only | Context | Answer |
 | --- | --- | --- | --- |
 | set | | | the onchain value |
-| empty | yes | | null |
-| empty | no | no | null |
-| empty | no | yes | from the gateway |
+| empty | ✅ | | null |
+| empty | ❌ | ❌ | null |
+| empty | ❌ | ✅ | from the gateway |
 
 - A cleared value is the same as no value, so **explicit null** is a separate setting:
   - one record: `setRecordOnchainOnly(name, text(0, "avatar"), true)`
