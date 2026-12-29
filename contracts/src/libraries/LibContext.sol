@@ -9,7 +9,7 @@ pragma solidity >=0.8.24;
 ///      * `url` is an EIP-3668 gateway URL. If there are many, clients try them in order.
 ///      * Separated by one or more spaces.
 ///
-///      eg. `0x51050ec063d393217B436747617aD1C2285Aeeee https://gateway.example/?origin=0x...`
+///      eg. `0x51050ec063d393217B436747617aD1C2285Aeeee https://gateway.example`
 ///
 library LibContext {
     /// @notice The context is not `<signer> <url> [<url>...]`.

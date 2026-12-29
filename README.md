@@ -18,12 +18,20 @@ for ENSv2, based on [`SharedResolver`](https://github.com/ensdomains/contracts-v
 ```
 <signer> <url> [<url>...]
 
-0x51050ec063d393217B436747617aD1C2285Aeeee https://gateway.example/?origin=0x<resolver>
+0x51050ec063d393217B436747617aD1C2285Aeeee https://gateway.example
 ```
 
 - `signer` is an [ERC-7913](https://eips.ethereum.org/EIPS/eip-7913) signer in hex: an address (EOA or ERC-1271), or `verifier || key`
 - `url` is an [EIP-3668](https://eips.ethereum.org/EIPS/eip-3668) gateway; clients try them in order
-- `?origin=` tells the gateway which resolver to sign for. It can't use `sender`: the UniversalResolver relays the lookup and puts its own address there
+
+> [!WARNING]
+> **The gateway must sign for the `ContextResolver` or `ContextDNSResolver` that verifies the response, not for the `sender` of the request.**
+>
+> `sender` is the contract the client called. That's usually the UniversalResolver, which relays the lookup with its own
+> address, so a response signed for `sender` reverts `InvalidResponseSignature`. The request doesn't include the resolver:
+> the gateway has to know it, eg. from its settings or its URL.
+>
+> With [ezccip](https://github.com/adraffy/ezccip.js#sender-vs-origin), put it in the URL: `https://gateway.example/?origin=<resolver>`
 
 Responses use the "ens" format of [offchain-resolver](https://github.com/ensdomains/offchain-resolver) and
 [ezccip](https://github.com/adraffy/ezccip.js):
@@ -109,6 +117,7 @@ cp .env.example .env # add GATEWAY_PRIVATE_KEY
 bun start            # prints the context for each of RESOLVERS
 ```
 
+- it uses ezccip, so its URL needs `?origin=<resolver>`: the printed context has it, and requests without it are rejected
 - [`records.json`](gateway/records.json) has the records by name. `*.raffy.eth` answers any name below `raffy.eth` without its own
 - for another source, or a signer that isn't a private key, use [`serveGateway()`](gateway/src/gateway.ts)
 
