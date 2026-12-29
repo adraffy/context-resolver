@@ -1,0 +1,126 @@
+# Context Resolvers
+
+> Working name.
+
+An offchain resolver is usually deployed with one gateway and one signer. Here, each name brings its own:
+a **context** says who signs and where to ask, so everybody can share the same two contracts.
+
+| Contract | Context comes from | Onchain records |
+| --- | --- | --- |
+| [`ContextResolver`](contracts/src/ContextResolver.sol) | `ccip.context` text record | yes: onchain first, then the gateway |
+| [`ContextDNSResolver`](contracts/src/ContextDNSResolver.sol) | DNSSEC TXT record: `ENS1 <resolver> <context>` | no |
+
+[`gateway/`](gateway) is a CCIP-Read server for both.
+
+This is a new version of [TheOffchainResolver](https://etherscan.io/address/0x84c5AdB77dd9f362A1a3480009992d8d47325dc3#code) (TOR)
+for ENSv2, based on [`SharedResolver`](https://github.com/ensdomains/contracts-v2/pull/421). Not audited or deployed.
+
+## Context
+
+```
+<signer> <url> [<url>...]
+
+0x51050ec063d393217B436747617aD1C2285Aeeee https://gateway.example/?origin=0x<resolver>
+```
+
+- `signer` is an [ERC-7913](https://eips.ethereum.org/EIPS/eip-7913) signer in hex: an address (EOA or ERC-1271), or `verifier || key`
+- `url` is an [EIP-3668](https://eips.ethereum.org/EIPS/eip-3668) gateway; clients try them in order
+- `?origin=` tells the gateway which resolver to sign for. It can't use `sender`: the UniversalResolver relays the lookup and puts its own address there
+
+Responses use the "ens" format of [offchain-resolver](https://github.com/ensdomains/offchain-resolver) and
+[ezccip](https://github.com/adraffy/ezccip.js):
+
+- hash: `keccak256(0x1900 || resolver || expires || keccak256(request) || keccak256(result))`
+- response: `abi.encode(bytes result, uint64 expires, bytes signature)`
+
+The contracts check that the given signer signed, instead of recovering who did.
+
+## ContextResolver
+
+Setters, approvals, and ownership are the same as `SharedResolver`. Without a context, so is everything else.
+
+### How a record is resolved
+
+| Onchain value | Onchain-only | Context | Answer |
+| --- | --- | --- | --- |
+| set | | | the onchain value |
+| empty | yes | | null |
+| empty | no | no | null |
+| empty | no | yes | from the gateway |
+
+- A cleared value is the same as no value, so **explicit null** is a separate setting:
+  - one record: `setRecordOnchainOnly(name, text(0, "avatar"), true)`
+  - the whole name: `setOnchainOnly(name, true)`
+- An onchain default address (ENSIP-19) counts as a value for every EVM coin type: it's used before asking the gateway for that coin type
+- Profiles without a setter, eg. `pubkey()`, are asked from the gateway
+- `resolve(multicall)` only asks the gateway for the missing records and puts the answers in place. If nothing is missing, there is no lookup
+- `addr(node)` and `addr(node, coinType)` can be called directly, but only answer from onchain records: a gateway needs the name, not the node
+- `resolveOnchain(name, data)` shows what is onchain, and if `resolve()` would ask the gateway
+
+### Which context is used
+
+The nearest one: from the name itself, then up through the names above it.
+
+- Only from names that use this resolver now (in the ENSv2 registries, including by wildcard), so what's left behind by a name that moved is ignored
+- The owner doesn't matter: if `bob.raffy.eth` uses this resolver without a context, the gateway of `raffy.eth` answers for what is missing
+- `setOnchainOnly(name, true)` opts out: for the name, and for names below it unless a context is set there or at the name
+
+### Callback
+
+`resolveCallback()` reads the records and the context again, and only takes the question from `extraData`.
+Its answer is always onchain, or signed by the current signer. If the records change in between, the request is
+different and it reverts `InvalidResponseSignature`: try again.
+
+`ContextDNSResolver` has nothing onchain to check, so its callback trusts the signer in `extraData`.
+
+## Limitations
+
+- If the gateway is down, a multicall that needs it fails, including the records that are onchain
+- The signature doesn't include the chain. If a resolver has the same address on two chains, use a different signer on each
+- An ENSv1 `OffchainDNSResolver` only reads the first 255 bytes of a TXT record
+
+## Differences from TOR
+
+- ENSv2 registries, name-based setters
+- "ens" signatures, ERC-7913 signers, many URLs
+- Explicit null for one record
+- No context resolves to null, instead of reverting `Unreachable`
+- The gateway is asked for the missing records, instead of all of them
+- DNS is a separate contract without an owner or storage
+- Removed: the fallback resolver (`_.name`), the onchain/offchain prefixes, `pubkey()` setter, TinyKV
+
+Also not included from `SharedResolver`: `DelegatedContractNamer`.
+
+## Development
+
+Requires [Foundry](https://getfoundry.sh) and [Bun](https://bun.sh).
+
+```sh
+git submodule update --init # forge-std, for tests
+cd contracts && forge test
+cd gateway && bun install && bun test # end to end, uses anvil
+```
+
+Run the gateway:
+
+```sh
+cd gateway
+cp .env.example .env # add GATEWAY_PRIVATE_KEY
+bun start            # prints the context for each of RESOLVERS
+```
+
+- [`records.json`](gateway/records.json) has the records by name. `*.raffy.eth` answers any name below `raffy.eth` without its own
+- for another source, or a signer that isn't a private key, use [`serveGateway()`](gateway/src/gateway.ts)
+
+### Vendored code
+
+`contracts/src/vendor` has copies, so there are no dependencies. The first line of each file has its source.
+
+[ens-std](https://github.com/ensdomains/ens-std) is still changing. To update the copies, or check that they weren't edited:
+
+```sh
+contracts/tools/sync-ens-std.sh <ens-std checkout>
+contracts/tools/sync-ens-std.sh <ens-std checkout> --check
+```
+
+`test/SharedResolverParity.t.sol` is the test suite of `SharedResolver`, run against `ContextResolver`.
