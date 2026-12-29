@@ -99,8 +99,8 @@ beforeAll(async () => {
 	});
 	const root = await chain.deploy("MockRegistry", registryAbi);
 	const eth = await chain.deploy("MockRegistry", registryAbi);
-	resolver = await chain.deploy("ContextResolver", resolverAbi, [root.address]);
-	dnsResolver = await chain.deploy("ContextDNSResolver", dnsResolverAbi);
+	resolver = await chain.deploy("ContextResolver", resolverAbi, [root.address, chain.wallet.account.address]);
+	dnsResolver = await chain.deploy("ContextDNSResolver", dnsResolverAbi, [chain.wallet.account.address]);
 	await chain.write(root, "set", ["eth", zeroAddress, zeroAddress, eth.address]);
 	await chain.write(eth, "set", ["raffy", chain.wallet.account.address, resolver.address, zeroAddress]);
 	await setText("ccip-context", signerContext(resolver.address));

@@ -4,6 +4,7 @@ pragma solidity 0.8.30;
 import {IContextResolver} from "./interfaces/IContextResolver.sol";
 import {LibContext} from "./libraries/LibContext.sol";
 import {LibGateway} from "./libraries/LibGateway.sol";
+import {Ownable} from "./vendor/openzeppelin/Ownable.sol";
 import {OffchainLookup} from "ens-std/EIP3668.sol";
 import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH, ENSIP19} from "ens-std/ENSIP19.sol";
 import {ISharedResolver} from "ens-std/IRecordResolver.sol";
@@ -46,7 +47,9 @@ import {NameCoder} from "ens-std/NameCoder.sol";
 /// Setters, approvals, and ownership are the same as SharedResolver
 /// (https://github.com/ensdomains/contracts-v2/pull/421).
 ///
-contract ContextResolver is IContextResolver, IAddrResolver, IAddressResolver, IERC165, IERC7996 {
+/// The owner of this contract can give it a primary name, and nothing else: it has no control over names or records.
+///
+contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressResolver, IERC165, IERC7996 {
     ////////////////////////////////////////////////////////////////////////
     // Types
     ////////////////////////////////////////////////////////////////////////
@@ -104,7 +107,8 @@ contract ContextResolver is IContextResolver, IAddrResolver, IAddressResolver, I
     ////////////////////////////////////////////////////////////////////////
 
     /// @param rootRegistry The ENSv2 Root Registry contract.
-    constructor(IRegistry rootRegistry) {
+    /// @param initialOwner The account that can name this contract.
+    constructor(IRegistry rootRegistry, address initialOwner) Ownable(initialOwner) {
         ROOT_REGISTRY = rootRegistry;
         emit ResolverCreated();
     }

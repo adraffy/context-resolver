@@ -3,6 +3,7 @@ pragma solidity 0.8.30;
 
 import {LibContext} from "./libraries/LibContext.sol";
 import {LibGateway} from "./libraries/LibGateway.sol";
+import {Ownable} from "./vendor/openzeppelin/Ownable.sol";
 import {OffchainLookup} from "ens-std/EIP3668.sol";
 import {IExtendedDNSResolver, IExtendedResolver, ResolverFeatures} from "ens-std/IResolverProfiles.sol";
 import {IERC165, IERC7996} from "ens-std/IStandards.sol";
@@ -14,13 +15,16 @@ import {IERC165, IERC7996} from "ens-std/IStandards.sol";
 /// Context format: `<signer> <url> [<url>...]` (see `LibContext`), the same as the `ccip-context`
 /// text record of `ContextResolver`.
 ///
-/// There are no onchain records, no storage, no owner, and no constructor arguments,
-/// so it can have the same address on every chain.
+/// There are no onchain records. The owner of this contract can give it a primary name, and nothing else.
+/// With the same initial owner, it can have the same address on every chain.
 ///
 /// The callback has nothing onchain to check the context against: its answer is only as good as the
 /// `extraData` it is given, which EIP-3668 clients and calling contracts must relay unmodified.
 ///
-contract ContextDNSResolver is IExtendedDNSResolver, IERC165, IERC7996 {
+contract ContextDNSResolver is Ownable, IExtendedDNSResolver, IERC165, IERC7996 {
+    /// @param initialOwner The account that can name this contract.
+    constructor(address initialOwner) Ownable(initialOwner) {}
+
     /// @inheritdoc IERC165
     function supportsInterface(bytes4 interfaceId) external pure returns (bool) {
         return interfaceId == type(IERC165).interfaceId || interfaceId == type(IERC7996).interfaceId

@@ -14,7 +14,7 @@ import {ResolverTest} from "./ResolverTest.sol";
 contract ContextDNSResolverTest is ResolverTest {
     error UnreachableName(bytes name);
 
-    ContextDNSResolver resolver = new ContextDNSResolver();
+    ContextDNSResolver resolver = new ContextDNSResolver(makeAddr("namer"));
 
     bytes name = NameCoder.encode("raffy.xyz");
     bytes avatar = abi.encodeCall(ITextResolver.text, (bytes32(0), "avatar"));

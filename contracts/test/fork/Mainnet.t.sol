@@ -5,8 +5,10 @@ import {Deploy} from "../../script/Deploy.s.sol";
 import {ContextDNSResolver} from "../../src/ContextDNSResolver.sol";
 import {ContextResolver} from "../../src/ContextResolver.sol";
 import {LibGateway} from "../../src/libraries/LibGateway.sol";
+import {Ownable} from "../../src/vendor/openzeppelin/Ownable.sol";
 import {EIP3668} from "ens-std/EIP3668.sol";
 import {ENSV2_MAINNET, UNIVERSAL_RESOLVER} from "ens-std/ENS.sol";
+import {COIN_TYPE_ETH} from "ens-std/ENSIP19.sol";
 import {Grant} from "ens-std/IEnhancedAccessControl.sol";
 import {ISharedResolver} from "ens-std/IRecordResolver.sol";
 import {IOwnedRegistry, IPermissionedRegistry, IRegistry, RegistryRolesLib} from "ens-std/IRegistry.sol";
@@ -37,6 +39,17 @@ interface IDNSTLDResolver {
     function DNSSEC_ORACLE() external view returns (address);
 }
 
+interface IReverseRegistrar {
+    function defaultResolver() external view returns (address);
+    function setNameForAddr(address addr, address owner, address resolver, string memory name)
+        external
+        returns (bytes32);
+}
+
+interface IDefaultReverseRegistrarAdapter {
+    function setName(address account, string calldata name) external;
+}
+
 /// @dev The resolvers with the ENSv2 contracts on mainnet, instead of mocks.
 ///
 ///          FOUNDRY_PROFILE=fork forge test
@@ -49,6 +62,10 @@ contract MainnetForkTest is ResolverTest {
     IVerifiableFactory constant FACTORY = IVerifiableFactory(0x77510ba162dfeA3d8989E3f0928a691B345730D2);
     address constant USER_REGISTRY_IMPL = 0xFAA23592ACA10A6d8875b18eA86954e8EB6d8d72;
 
+    IReverseRegistrar constant REVERSE_REGISTRAR = IReverseRegistrar(0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb);
+    IDefaultReverseRegistrarAdapter constant DEFAULT_REVERSE_REGISTRAR_ADAPTER =
+        IDefaultReverseRegistrarAdapter(0xd86E32499eCAFe9c181dd7410f93A1a9bB61ef0d);
+
     uint256 constant COIN_TYPE_BASE = 0x80002105;
     uint256 constant TOKEN_ROLES = RegistryRolesLib.ROLE_SET_SUBREGISTRY | RegistryRolesLib.ROLE_SET_SUBREGISTRY_ADMIN
         | RegistryRolesLib.ROLE_SET_RESOLVER | RegistryRolesLib.ROLE_SET_RESOLVER_ADMIN
@@ -56,9 +73,11 @@ contract MainnetForkTest is ResolverTest {
 
     address alice = makeAddr("context-resolver:alice");
     address bob = makeAddr("context-resolver:bob");
+    address namer = makeAddr("context-resolver:namer"); // owns the contracts
 
     string constant LABEL = "context-resolver-test";
-    bytes name = NameCoder.encode("context-resolver-test.eth"); // alice
+    string constant NAME = "context-resolver-test.eth";
+    bytes name = NameCoder.encode(NAME); // alice
     bytes bobName = NameCoder.encode("bob.context-resolver-test.eth"); // bob
     bytes wildName = NameCoder.encode("a.b.context-resolver-test.eth"); // not registered
 
@@ -75,7 +94,7 @@ contract MainnetForkTest is ResolverTest {
 
     function setUp() external {
         vm.createSelectFork(vm.envOr("MAINNET_RPC_URL", string("https://mainnet.gateway.tenderly.co")), BLOCK);
-        (resolver, dnsResolver) = new Deploy().run();
+        (resolver, dnsResolver) = new Deploy().deploy(ENSV2_MAINNET, namer);
         assertEq(address(resolver.ROOT_REGISTRY()), address(ENSV2_MAINNET));
 
         Grant[] memory grants = new Grant[](1);
@@ -228,6 +247,50 @@ contract MainnetForkTest is ResolverTest {
         assertEq(resolver.ownerOf(v), IOwnedRegistry(address(ENSV2_MAINNET)).findOwner("eth"));
         (string memory context,) = resolver.findContext(v);
         assertEq(context, "");
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    // Primary Name
+    ////////////////////////////////////////////////////////////////////////
+
+    /// @dev Named by the ENSv1 registrar, which only knows `owner()`.
+    function test_primaryName() external {
+        address publicResolver = REVERSE_REGISTRAR.defaultResolver();
+        address[2] memory accounts = [address(resolver), address(dnsResolver)];
+        for (uint256 i; i < accounts.length; ++i) {
+            vm.expectRevert();
+            vm.prank(alice);
+            REVERSE_REGISTRAR.setNameForAddr(accounts[i], alice, publicResolver, NAME);
+
+            vm.prank(namer);
+            REVERSE_REGISTRAR.setNameForAddr(accounts[i], namer, publicResolver, NAME);
+            _expectPrimaryName(accounts[i]);
+        }
+    }
+
+    /// @dev Named for every EVM chain, by the ENSv2 adapter.
+    function test_primaryName_default() external {
+        address[2] memory accounts = [address(resolver), address(dnsResolver)];
+        for (uint256 i; i < accounts.length; ++i) {
+            vm.expectRevert(abi.encodeWithSignature("UnauthorizedNamer(address)", alice));
+            vm.prank(alice);
+            DEFAULT_REVERSE_REGISTRAR_ADAPTER.setName(accounts[i], NAME);
+
+            vm.prank(namer);
+            DEFAULT_REVERSE_REGISTRAR_ADAPTER.setName(accounts[i], NAME);
+            _expectPrimaryName(accounts[i]);
+        }
+    }
+
+    /// @dev The name has to resolve to the account too. It stays after the contract has no owner.
+    function _expectPrimaryName(address account) internal {
+        vm.prank(alice);
+        resolver.setAddress(name, COIN_TYPE_ETH, abi.encodePacked(account));
+        vm.prank(namer);
+        Ownable(account).renounceOwnership();
+        (string memory primary, address r,) = UNIVERSAL_RESOLVER.reverse(abi.encodePacked(account), COIN_TYPE_ETH);
+        assertEq(primary, NAME);
+        assertEq(r, address(resolver));
     }
 
     ////////////////////////////////////////////////////////////////////////

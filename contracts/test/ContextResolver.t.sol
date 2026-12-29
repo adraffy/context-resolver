@@ -37,6 +37,7 @@ contract ContextResolverTest is ResolverTest {
     ContextResolver resolver;
 
     address bob = makeAddr("bob");
+    address namer = makeAddr("namer"); // owns the contract, but no names
 
     bytes name = NameCoder.encode("raffy.eth");
     bytes bobName = NameCoder.encode("bob.raffy.eth"); // registered to bob
@@ -48,7 +49,7 @@ contract ContextResolverTest is ResolverTest {
     bytes pubkey = abi.encodeCall(IPubkeyResolver.pubkey, (bytes32(0))); // not an onchain profile
 
     function setUp() external {
-        resolver = new ContextResolver(rootRegistry);
+        resolver = new ContextResolver(rootRegistry, namer);
         rootRegistry.set("eth", address(0), address(0), ethRegistry);
         ethRegistry.set("raffy", address(this), address(resolver), subRegistry);
         subRegistry.set("bob", bob, address(resolver), IRegistry(address(0)));
@@ -239,6 +240,15 @@ contract ContextResolverTest is ResolverTest {
         assertEq(resolver.resolve(name, avatar), abi.encode(""));
         resolver.setOnchainOnly(name, false);
         _lookup(name, avatar);
+    }
+
+    /// @dev The owner of the contract can name it, but has no control over names.
+    function test_contractOwner() external {
+        assertEq(resolver.owner(), namer);
+        assertFalse(resolver.canModifyName(name, namer));
+        vm.expectRevert(abi.encodeWithSelector(ISharedResolver.CannotModifyName.selector, name));
+        vm.prank(namer);
+        resolver.setText(name, "avatar", "namer");
     }
 
     function test_setOnchainOnly_notAuthorized() external {

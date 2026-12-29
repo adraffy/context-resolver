@@ -35,7 +35,7 @@ contract SharedResolverParityTest is Test {
     function setUp() external {
         rootRegistry.set("eth", address(0), address(0), ethRegistry);
 
-        resolver = new ContextResolver(rootRegistry);
+        resolver = new ContextResolver(rootRegistry, makeAddr("namer"));
 
         rootName = NameCoder.encode("");
         dneName = NameCoder.encode("dne");

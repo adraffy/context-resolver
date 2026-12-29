@@ -84,6 +84,15 @@ different and it reverts `InvalidResponseSignature`: try again.
 
 `ContextDNSResolver` has nothing onchain to check, so its callback trusts the signer in `extraData`.
 
+## Primary name
+
+Both contracts are `Ownable`, so they can have a primary name. That's all the owner can do: names and records only
+belong to the owners in the ENS registries.
+
+- The name also has to resolve to the contract
+- On Ethereum, use `setNameForAddr()` of the ENSv1 [`ReverseRegistrar`](https://etherscan.io/address/0xa58E81fe9b61B5c3fE2AFD33CF304c454AbFc7Cb), or the ENSv2 adapters
+- After it's named, the owner can call `renounceOwnership()`: the name stays
+
 ## Limitations
 
 - If the gateway is down, a multicall that needs it fails, including the records that are onchain
@@ -98,10 +107,10 @@ different and it reverts `InvalidResponseSignature`: try again.
 - Explicit null for one record
 - No context resolves to null, instead of reverting `Unreachable`
 - The gateway is asked for the missing records, instead of all of them
-- DNS is a separate contract without an owner or storage
+- DNS is a separate contract without records
 - Removed: the fallback resolver (`_.name`), the onchain/offchain prefixes, `pubkey()` setter, TinyKV
 
-Also not included from `SharedResolver`: `DelegatedContractNamer`.
+Unlike `SharedResolver`, the contracts are `Ownable` instead of `DelegatedContractNamer`.
 
 ## Development
 
@@ -118,10 +127,11 @@ git submodule update --init # ens-std, and forge-std for tests
 
 The fork tests use a public archive node, or `MAINNET_RPC_URL` if set.
 
-Deploy both resolvers, for the ENSv2 root registry of the chain. Without `--broadcast`, it's only a simulation:
+Deploy both resolvers, for the ENSv2 root registry of the chain. `OWNER` can [name them](#primary-name).
+Without `--broadcast`, it's only a simulation:
 
 ```sh
-cd contracts && forge script script/Deploy.s.sol --rpc-url <url>
+cd contracts && OWNER=<address> forge script script/Deploy.s.sol --rpc-url <url>
 ```
 
 Run the gateway:
@@ -141,8 +151,8 @@ bun start            # prints the context for each of RESOLVERS
 - [ens-std](https://github.com/ensdomains/ens-std): ENS interfaces and libraries, as a submodule. It's still changing, so it's pinned to a commit.
   To update: `cd contracts && forge update`, then run the tests and commit.
   Don't use `forge install` for setup: it adds other paths to `foundry.lock`, and then `forge update` fails
-- `contracts/src/vendor/openzeppelin` has copies of two interfaces, ERC-1271 and ERC-7913. The first line of each file has its source
+- `contracts/src/vendor/openzeppelin` has copies of `Ownable`, `Context`, and two interfaces: ERC-1271 and ERC-7913. The first line of each file has its source
 
 ## License
 
-[MIT](LICENSE). The vendored OpenZeppelin interfaces are MIT too.
+[MIT](LICENSE). The vendored OpenZeppelin files are MIT too.
