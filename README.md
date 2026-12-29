@@ -122,3 +122,7 @@ contracts/tools/sync-ens-std.sh <ens-std checkout> --check
 ```
 
 `test/SharedResolverParity.t.sol` is the test suite of `SharedResolver`, run against `ContextResolver`.
+
+## License
+
+[MIT](LICENSE). Vendored files are MIT too, and belong to their authors: ENS Labs and OpenZeppelin.
