@@ -1,7 +1,5 @@
 # Context Resolvers
 
-> Working name.
-
 An offchain resolver is usually deployed with one gateway and one signer. Here, each name brings its own:
 a **context** says who signs and where to ask, so everybody can share the same two contracts.
 
