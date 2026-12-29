@@ -2,7 +2,7 @@
   "contracts/lib/ens-std": {
     "branch": {
       "name": "main",
-      "rev": "fd7f26bac80c0f59a5e6aff3a6181974a4f725ab"
+      "rev": "75f682b3eaae3cd590414bee5ffba1109c91dd59"
     }
   },
   "contracts/lib/forge-std": {
