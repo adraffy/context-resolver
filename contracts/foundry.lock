@@ -1,8 +1,0 @@
-{
-  "lib/ens-std": {
-    "rev": "dd06eaac1f395f4ea51e8003d06f96bed2817f38"
-  },
-  "lib/forge-std": {
-    "rev": "77041d2ce690e692d6e03cc812b57d1ddaa4d505"
-  }
-}

@@ -115,7 +115,8 @@ bun start            # prints the context for each of RESOLVERS
 ### Dependencies
 
 - [ens-std](https://github.com/ensdomains/ens-std): ENS interfaces and libraries, as a submodule. It's still changing, so it's pinned to a commit.
-  To update: `cd contracts && forge update lib/ens-std`, then run the tests
+  To update: `git submodule update --remote contracts/lib/ens-std`, then run the tests and commit.
+  `forge update` doesn't work here, because the Foundry project isn't at the root of the repo
 - `contracts/src/vendor/openzeppelin` has copies of two interfaces, ERC-1271 and ERC-7913. The first line of each file has its source
 
 ## License
