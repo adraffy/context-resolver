@@ -1,7 +1,7 @@
 import { type Address, getAddress, type Hex, isHex, size } from "viem";
 import { formatContext, gatewayURL } from "./context.js";
+import { createFileProvider } from "./file.js";
 import { serveGateway } from "./gateway.js";
-import { createRecordProvider } from "./records.js";
 
 const {
 	GATEWAY_PRIVATE_KEY,
@@ -17,9 +17,10 @@ if (!isHex(GATEWAY_PRIVATE_KEY) || size(GATEWAY_PRIVATE_KEY) !== 32) {
 	process.exit(1);
 }
 
+const { resolve } = await createFileProvider(RECORDS);
 const gateway = await serveGateway({
 	signer: GATEWAY_PRIVATE_KEY as Hex,
-	resolve: createRecordProvider(await Bun.file(RECORDS).json()),
+	resolve,
 	port: Number(PORT),
 });
 

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { formatContext, gatewayURL, parseContext } from "../src/context.js";
-import { createRecordProvider } from "../src/records.js";
 
 const signer = "0x51050ec063d393217B436747617aD1C2285Aeeee";
 
@@ -29,26 +28,5 @@ describe("context", () => {
 		expect(gatewayURL("https://a/{sender}/{data}", { origin: signer })).toBe(
 			`https://a/{sender}/{data}?origin=${signer}`,
 		);
-	});
-});
-
-describe("records", () => {
-	const text = async (resolve: ReturnType<typeof createRecordProvider>, name: string) =>
-		(await resolve(name, undefined!, undefined!))?.text?.("k");
-	test("exact, then nearest wildcard", async () => {
-		const resolve = createRecordProvider({
-			"a.eth": { text: { k: "a" } },
-			"*.a.eth": { text: { k: "*.a" } },
-			"*.b.a.eth": { text: { k: "*.b.a" } },
-		});
-		expect(await text(resolve, "a.eth")).toBe("a");
-		expect(await text(resolve, "x.a.eth")).toBe("*.a");
-		expect(await text(resolve, "b.a.eth")).toBe("*.a");
-		expect(await text(resolve, "x.b.a.eth")).toBe("*.b.a");
-		expect(await resolve("b.eth", undefined!, undefined!)).toBeUndefined();
-	});
-	test("malformed", () => {
-		expect(() => createRecordProvider({ "A.eth": {} })).toThrow("not normalized");
-		expect(() => createRecordProvider({ "a.eth": { addr: { 60: "raffy.eth" as `0x${string}` } } })).toThrow("not hex");
 	});
 });

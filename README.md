@@ -136,8 +136,34 @@ bun start            # prints the context for each of RESOLVERS
 ```
 
 - it uses ezccip, so its URL needs `?origin=<resolver>`: the printed context has it, and requests without it are rejected
-- [`records.json`](gateway/records.json) has the records by name. `*.raffy.eth` answers any name below `raffy.eth` without its own
 - for another source, or a signer that isn't a private key, use [`serveGateway()`](gateway/src/gateway.ts)
+
+### Gateway records
+
+`RECORDS` is a file with records by name. `*.raffy.eth` answers any name below `raffy.eth` without its own.
+
+- **JSON**, eg. [`records.json`](gateway/records.json)
+- **Code**, eg. [`namespace.ts`](gateway/namespace.ts): the same format, but a name, a profile, or a single record can be a function
+
+```ts
+export default {
+	"raffy.eth": {
+		addr: { 60: "0x51050ec063d393217B436747617aD1C2285Aeeee" },
+		text: {
+			description: "p ^ ~p",
+			location: () => new Date().toLocaleString(), // only runs when it's asked for
+		},
+	},
+	"*.nft.raffy.eth": async ({ sub }) => { // chonk.nft.raffy.eth => "chonk"
+		const nft = await fetchNFT(sub);
+		if (nft) return { text: { avatar: nft.image } }; // otherwise, the name doesn't exist
+	},
+	"*.raffy.eth": { text: (key, { name }) => `${key} of ${name}` },
+} satisfies Namespace;
+```
+
+Both reload when the file changes, or for code, when one of its relative imports does. If there is something wrong with
+the new version, the gateway logs why and keeps using the last one.
 
 ### Dependencies
 
