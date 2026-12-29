@@ -1,6 +1,6 @@
 import { type Address, getAddress, type Hex, isHex, size } from "viem";
 
-/** Who signs, and where to ask: the `ccip.context` text record, or what follows the resolver in an "ENS1" TXT record. */
+/** Who signs, and where to ask: the `ccip-context` text record, or what follows the resolver in an "ENS1" TXT record. */
 export type Context = {
 	/** ERC-7913 signer: an address, or `verifier || key`. */
 	signer: Hex;

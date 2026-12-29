@@ -5,7 +5,7 @@ a **context** says who signs and where to ask, so everybody can share the same t
 
 | Contract | Context comes from | Onchain records |
 | --- | --- | --- |
-| [`ContextResolver`](contracts/src/ContextResolver.sol) | `ccip.context` text record | yes: onchain first, then the gateway |
+| [`ContextResolver`](contracts/src/ContextResolver.sol) | `ccip-context` text record | yes: onchain first, then the gateway |
 | [`ContextDNSResolver`](contracts/src/ContextDNSResolver.sol) | DNSSEC TXT record: `ENS1 <resolver> <context>` | no |
 
 [`gateway/`](gateway) is a CCIP-Read server for both.
@@ -47,7 +47,7 @@ Setters, approvals, and ownership are the same as `SharedResolver`. Without a co
 
 > [!NOTE]
 > Like the `PublicResolver`, existing records stay when a name gets a new owner. New owners should call `clear(name)` first.
-> It removes everything set for that name, including `ccip.context`: otherwise, the gateway of the previous owner still
+> It removes everything set for that name, including `ccip-context`: otherwise, the gateway of the previous owner still
 > answers for missing records. Subnames have their own records, and are cleared separately.
 
 ### How a record is resolved
@@ -92,6 +92,7 @@ different and it reverts `InvalidResponseSignature`: try again.
 
 ## Differences from TOR
 
+- The text record is `ccip-context` instead of `ccip.context`, to follow [ENSIP-5](https://docs.ens.domains/ensip/5): a key with a dot is for a service
 - ENSv2 registries, name-based setters
 - "ens" signatures, ERC-7913 signers, many URLs
 - Explicit null for one record

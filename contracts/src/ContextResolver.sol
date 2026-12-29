@@ -40,7 +40,7 @@ import {NameCoder} from "ens-std/NameCoder.sol";
 /// context of the name, unless the record or the name is onchain-only.
 /// Without a context, this is a SharedResolver: a missing record is null.
 ///
-/// The context is the text record `ccip.context`: `<signer> <url> [<url>...]` (see `LibContext`).
+/// The context is the text record `ccip-context`: `<signer> <url> [<url>...]` (see `LibContext`).
 /// Names without their own use the one from the nearest name above that also uses this resolver.
 ///
 /// Setters, approvals, and ownership are the same as SharedResolver
@@ -84,7 +84,7 @@ contract ContextResolver is IContextResolver, IAddrResolver, IAddressResolver, I
     ////////////////////////////////////////////////////////////////////////
 
     /// @notice The text record with the context.
-    string public constant CONTEXT_KEY = "ccip.context";
+    string public constant CONTEXT_KEY = "ccip-context";
 
     /// @notice The ENSv2 Root Registry contract.
     IRegistry public immutable ROOT_REGISTRY;
@@ -212,7 +212,7 @@ contract ContextResolver is IContextResolver, IAddrResolver, IAddressResolver, I
     }
 
     /// @inheritdoc ITextSetter
-    /// @dev Reverts `InvalidContext` if `key` is `ccip.context` and `value` is not a context or empty.
+    /// @dev Reverts `InvalidContext` if `key` is `ccip-context` and `value` is not a context or empty.
     function setText(bytes calldata name, string calldata key, string calldata value) external {
         if (bytes(value).length > 0 && _isContextKey(key)) {
             LibContext.parse(bytes(value));

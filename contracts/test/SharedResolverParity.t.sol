@@ -433,7 +433,7 @@ contract SharedResolverParityTest is Test {
     ////////////////////////////////////////////////////////////////////////
 
     function test_setText(string calldata key, string calldata value) external {
-        vm.assume(keccak256(bytes(key)) != keccak256("ccip.context")); // only difference: must be a context
+        vm.assume(keccak256(bytes(key)) != keccak256("ccip-context")); // only difference: must be a context
         vm.expectEmit();
         emit ITextSetter.TextUpdated(uint256(testNode), key, key, value);
         resolver.setText(testName, key, value);

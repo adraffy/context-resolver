@@ -11,7 +11,7 @@ import {IERC165, IERC7996} from "ens-std/IStandards.sol";
 ///
 /// DNS TXT record format: `ENS1 <this contract> <context>`.
 ///
-/// Context format: `<signer> <url> [<url>...]` (see `LibContext`), the same as the `ccip.context`
+/// Context format: `<signer> <url> [<url>...]` (see `LibContext`), the same as the `ccip-context`
 /// text record of `ContextResolver`.
 ///
 /// There are no onchain records, no storage, no owner, and no constructor arguments,

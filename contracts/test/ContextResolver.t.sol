@@ -29,7 +29,7 @@ import {ResolverTest} from "./ResolverTest.sol";
 contract ContextResolverTest is ResolverTest {
     error UnreachableName(bytes name);
 
-    string constant CONTEXT_KEY = "ccip.context";
+    string constant CONTEXT_KEY = "ccip-context";
 
     MockRegistry rootRegistry = new MockRegistry();
     MockRegistry ethRegistry = new MockRegistry();
@@ -434,7 +434,7 @@ contract ContextResolverTest is ResolverTest {
     function test_setText_invalidContext() external {
         vm.expectRevert(abi.encodeWithSelector(LibContext.InvalidContext.selector, "https://gateway.example/"));
         resolver.setText(name, CONTEXT_KEY, "https://gateway.example/");
-        resolver.setText(name, "ccip.contexts", "https://gateway.example/"); // other keys are not checked
+        resolver.setText(name, "ccip-contexts", "https://gateway.example/"); // other keys are not checked
     }
 
     /// @dev A registry can't make this contract revert an `OffchainLookup` of its choice.
