@@ -111,9 +111,18 @@ Requires [Foundry](https://getfoundry.sh) and [Bun](https://bun.sh).
 git submodule update --init # ens-std, and forge-std for tests
 (cd contracts && forge test)
 (cd gateway && bun install && bun test) # end to end, uses anvil
+(cd contracts && FOUNDRY_PROFILE=fork forge test) # with the ENSv2 contracts on mainnet
 ```
 
 `contracts/test/SharedResolverParity.t.sol` is the test suite of `SharedResolver`, run against `ContextResolver`.
+
+The fork tests use a public archive node, or `MAINNET_RPC_URL` if set.
+
+Deploy both resolvers, for the ENSv2 root registry of the chain. Without `--broadcast`, it's only a simulation:
+
+```sh
+cd contracts && forge script script/Deploy.s.sol --rpc-url <url>
+```
 
 Run the gateway:
 

@@ -28,7 +28,7 @@ abstract contract ResolverTest is Test {
         (bool ok, bytes memory v) = target.staticcall(call);
         assertFalse(ok, "expected revert");
         assertEq(bytes4(v), OffchainLookup.selector, "expected OffchainLookup");
-        lu = EIP3668.decode(_skip4(v));
+        lu = EIP3668.decode(skip4(v));
         assertEq(lu.sender, target, "sender");
     }
 
@@ -92,7 +92,7 @@ abstract contract ResolverTest is Test {
         (v[0], v[1], v[2]) = (a, b, c);
     }
 
-    function _skip4(bytes memory v) private pure returns (bytes memory ret) {
+    function skip4(bytes memory v) internal pure returns (bytes memory ret) {
         ret = new bytes(v.length - 4);
         assembly {
             mcopy(add(ret, 32), add(v, 36), mload(ret))
