@@ -16,7 +16,6 @@ import {
     IHasAddressResolver,
     IMulticallable,
     INameResolver,
-    IPubkeyResolver,
     ITextResolver
 } from "ens-std/IResolverProfiles.sol";
 import {LibIntrospection} from "ens-std/LibIntrospection.sol";
@@ -46,7 +45,8 @@ contract ContextResolverTest is ResolverTest {
     bytes avatar = abi.encodeCall(ITextResolver.text, (bytes32(0), "avatar"));
     bytes url = abi.encodeCall(ITextResolver.text, (bytes32(0), "url"));
     bytes contenthash = abi.encodeCall(IContentHashResolver.contenthash, (bytes32(0)));
-    bytes pubkey = abi.encodeCall(IPubkeyResolver.pubkey, (bytes32(0))); // not an onchain profile
+    bytes4 constant UNKNOWN = bytes4(keccak256("unknown(bytes32)")); // a profile the contract does not have
+    bytes unknown = abi.encodeWithSelector(UNKNOWN, bytes32(0));
 
     function setUp() external {
         resolver = new ContextResolver(rootRegistry, namer);
@@ -128,18 +128,18 @@ contract ContextResolverTest is ResolverTest {
     function test_single_noContext() external {
         resolver.setText(name, CONTEXT_KEY, "");
         assertEq(resolver.resolve(name, avatar), abi.encode(""));
-        vm.expectRevert(_unsupported(IPubkeyResolver.pubkey.selector));
-        resolver.resolve(name, pubkey);
+        vm.expectRevert(_unsupported(UNKNOWN));
+        resolver.resolve(name, unknown);
     }
 
     function test_single_unknownProfile() external {
-        EIP3668.Params memory lu = _lookup(name, pubkey);
+        EIP3668.Params memory lu = _lookup(name, unknown);
         bytes memory answer = abi.encode(uint256(1), uint256(2));
         expectAnswer(lu, _sign(lu, answer), answer);
 
         resolver.setOnchainOnly(name, true);
-        vm.expectRevert(_unsupported(IPubkeyResolver.pubkey.selector));
-        resolver.resolve(name, pubkey);
+        vm.expectRevert(_unsupported(UNKNOWN));
+        resolver.resolve(name, unknown);
     }
 
     function test_single_invalidCalldata() external {
@@ -222,8 +222,8 @@ contract ContextResolverTest is ResolverTest {
     }
 
     function test_setRecordOnchainOnly_unknownProfile() external {
-        vm.expectRevert(_unsupported(IPubkeyResolver.pubkey.selector));
-        resolver.setRecordOnchainOnly(name, pubkey, true);
+        vm.expectRevert(_unsupported(UNKNOWN));
+        resolver.setRecordOnchainOnly(name, unknown, true);
     }
 
     function test_setRecordOnchainOnly_notAuthorized() external {
@@ -357,8 +357,8 @@ contract ContextResolverTest is ResolverTest {
     function test_multicall_noContext() external {
         resolver.setText(name, CONTEXT_KEY, "");
         assertEq(
-            resolver.resolve(name, multicallData(toArray(avatar, pubkey))),
-            abi.encode(toArray(abi.encode(""), _unsupported(IPubkeyResolver.pubkey.selector)))
+            resolver.resolve(name, multicallData(toArray(avatar, unknown))),
+            abi.encode(toArray(abi.encode(""), _unsupported(UNKNOWN)))
         );
     }
 

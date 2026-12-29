@@ -31,11 +31,8 @@ export type RecordData = {
 	data?: Values<string, BytesLike>;
 	contenthash?: Value<BytesLike>;
 	name?: Value<string>;
-	pubkey?: Value<Pubkey | BytesLike>;
 	ABI?: Compute<{ type: bigint; data: BytesLike } | BytesLike, [contentTypes: bigint]>;
 };
-
-type Pubkey = { x: bigint | Hex; y: bigint | Hex };
 
 /**
  * Records by normalized name. A function is called once per request, and returns the records of the name.
@@ -54,7 +51,6 @@ export type StaticRecords = Record<
 		data?: Record<string, Hex>;
 		contenthash?: Hex;
 		name?: string;
-		pubkey?: { x: Hex; y: Hex };
 	} | null
 >;
 
@@ -97,7 +93,6 @@ const BYTES: Check = {
 	expected: "hex",
 };
 const TEXT: Check = { is: (value) => typeof value === "string", expected: "a string" };
-const OBJECT: Check = { is: (value) => typeof value === "object" || BYTES.is(value), expected: "an object" };
 
 /** Checks the values now, and what the functions return when they're called. */
 function toRecord(name: string, data: Maybe<RecordData>): (req: RecordRequest) => Maybe<ENSRecord> {
@@ -132,14 +127,12 @@ function toRecord(name: string, data: Maybe<RecordData>): (req: RecordRequest) =
 	const datas = many("data", data.data, BYTES, String);
 	const contenthash = one("contenthash", data.contenthash, BYTES);
 	const primary = one("name", data.name, TEXT);
-	const pubkey = one("pubkey", data.pubkey, OBJECT);
 	return (req) => ({
 		addr: (coinType) => addr(coinType, req),
 		text: (key) => text(key, req),
 		data: (key) => datas(key, req),
 		contenthash: () => contenthash(req),
 		name: () => primary(req),
-		pubkey: () => pubkey(req),
 		ABI: (contentTypes) => data.ABI?.(contentTypes, req),
 	});
 }

@@ -66,7 +66,7 @@ Setters, approvals, and ownership are the same as `SharedResolver`. Without a co
   - one record: `setRecordOnchainOnly(name, text(0, "avatar"), true)`
   - the whole name: `setOnchainOnly(name, true)`
 - An onchain default address (ENSIP-19) counts as a value for every EVM coin type: it's used before asking the gateway for that coin type
-- Profiles without a setter, eg. `pubkey()`, are asked from the gateway
+- Profiles the contract doesn't know are asked from the gateway
 - `resolve(multicall)` only asks the gateway for the missing records and puts the answers in place. If nothing is missing, there is no lookup
 - `addr(node)` and `addr(node, coinType)` can be called directly, but only answer from onchain records: a gateway needs the name, not the node
 - `resolveOnchain(name, data)` shows what is onchain, and if `resolve()` would ask the gateway
@@ -111,7 +111,7 @@ belong to the owners in the ENS registries.
 - No context resolves to null, instead of reverting `Unreachable`
 - The gateway is asked for the missing records, instead of all of them
 - DNS is a separate contract without records
-- Removed: the fallback resolver (`_.name`), the onchain/offchain prefixes, `pubkey()` setter, TinyKV
+- Removed: the fallback resolver (`_.name`), the onchain/offchain prefixes, `pubkey()`, TinyKV
 
 Unlike `SharedResolver`, the contracts are `Ownable` instead of `DelegatedContractNamer`.
 
