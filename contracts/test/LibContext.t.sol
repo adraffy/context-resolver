@@ -46,6 +46,30 @@ contract LibContextTest is Test {
         }
     }
 
+    /// @dev Every byte, anywhere in the signer: `[0-9a-fA-F]` is accepted, and nothing else.
+    function test_hex(uint256 pos) external {
+        pos = 2 + pos % 40;
+        for (uint256 c; c < 256; ++c) {
+            bytes memory context = bytes(string.concat(SIGNER, " a"));
+            context[pos] = bytes1(uint8(c));
+            uint256 nibble = _indexOf("0123456789abcdef", c);
+            if (nibble == 16) nibble = _indexOf("0123456789ABCDEF", c);
+            if (nibble == 16) {
+                _expectInvalid(string(context));
+            } else {
+                uint256 shift = 4 * (41 - pos);
+                uint160 expected = uint160(0x51050ec063d393217B436747617aD1C2285Aeeee);
+                expected = uint160((expected & ~(uint256(15) << shift)) | (nibble << shift));
+                (bytes memory signer,) = this.parse(string(context));
+                assertEq(signer, abi.encodePacked(expected));
+            }
+        }
+    }
+
+    function _indexOf(bytes memory v, uint256 c) internal pure returns (uint256 i) {
+        while (i < v.length && uint8(v[i]) != c) ++i;
+    }
+
     function test_invalid() external {
         _expectInvalid("");
         _expectInvalid("   ");
