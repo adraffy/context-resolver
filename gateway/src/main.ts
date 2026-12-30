@@ -1,5 +1,4 @@
 import { type Hex, isHex, size } from "viem";
-import { formatContext } from "./context.js";
 import { createFileProvider } from "./file.js";
 import { serveGateway } from "./gateway.js";
 
@@ -11,11 +10,8 @@ if (!isHex(GATEWAY_PRIVATE_KEY) || size(GATEWAY_PRIVATE_KEY) !== 32) {
 }
 
 const { resolve } = await createFileProvider(RECORDS);
-const gateway = await serveGateway({
+await serveGateway({
 	signer: GATEWAY_PRIVATE_KEY as Hex,
 	resolve,
 	port: Number(PORT),
 });
-
-const signer = gateway.ezccip.protocol.signerAddress!;
-console.log(`Context: ${formatContext({ signer, urls: ["https://gateway.example/?origin=<resolver>"] })}`);
