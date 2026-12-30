@@ -5,4 +5,5 @@ contracts/broadcast/
 .env
 .env.*
 !.env.example
+*.local.ts
 .DS_Store

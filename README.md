@@ -176,6 +176,9 @@ export default {
 It reloads when the file changes, or one of its relative imports does. If there is something wrong with the new version,
 the gateway logs why and keeps using the last one.
 
+For your own records, copy `namespace.ts` to `namespace.local.ts`, and set `RECORDS=namespace.local.ts` in `.env`.
+Git ignores both files, so you can still pull updates.
+
 ### Dependencies
 
 - [ens-std](https://github.com/ensdomains/ens-std): ENS interfaces and libraries, as a submodule. It's still changing, so it's pinned to a commit.
