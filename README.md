@@ -23,6 +23,8 @@ for ENSv2, based on [`SharedResolver`](https://github.com/ensdomains/contracts-v
 | `ContextDNSResolver` | [`0x0000000000813c263D519178d7F575C6775952F1`](https://etherscan.io/address/0x0000000000813c263D519178d7F575C6775952F1#code) |
 | `ContextResolver` | not yet |
 
+This `ContextDNSResolver` is older than the code here: it asks the gateway for [`ccip-context`](#read-the-context-of-a-name) too.
+
 ## Context
 
 ```
@@ -51,6 +53,22 @@ Responses use the "ens" format of [offchain-resolver](https://github.com/ensdoma
 
 The contracts check that the given signer signed, instead of recovering who did.
 
+### Read the context of a name
+
+For debugging, resolve the text record `ccip-context`. With both contracts, it's the context in use for that name, or
+empty if there is none. It never comes from the gateway, so it also works if the gateway is down.
+
+Another resolver may answer anything for that key. To be sure, check the [ERC-7996](https://eips.ethereum.org/EIPS/eip-7996) feature first:
+
+```solidity
+resolver.supportsFeature(0xfffa5fed) // bytes4(keccak256("eth.ens.resolver.ccip-context"))
+```
+
+- ENS name: `resolver` is what `findResolver(name)` of the UniversalResolver returns
+- DNS name: that returns the DNS resolver of ENS, so call `getResolver(name)` on it to get `resolver`. This needs CCIP-Read, for the TXT record
+
+For an inherited context, `findContext(name)` of `ContextResolver` also says which name has it.
+
 ## ContextResolver
 
 Setters, approvals, and ownership are the same as `SharedResolver`. Without a context, so is everything else.
@@ -77,6 +95,7 @@ Setters, approvals, and ownership are the same as `SharedResolver`. Without a co
 - Profiles the contract doesn't know are asked from the gateway
 - `resolve(multicall)` only asks the gateway for the missing records and puts the answers in place. If nothing is missing, there is no lookup
 - `addr(node)` and `addr(node, coinType)` can be called directly, but only answer from onchain records: a gateway needs the name, not the node
+- `ccip-context` is never asked from the gateway: it's [the context in use](#read-the-context-of-a-name), even if it's inherited
 - `resolveOnchain(name, data)` shows what is onchain, and if `resolve()` would ask the gateway
 
 ### Which context is used

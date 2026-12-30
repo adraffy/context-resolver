@@ -3,7 +3,7 @@ pragma solidity 0.8.30;
 
 import {IContextResolver} from "./interfaces/IContextResolver.sol";
 import {LibContext} from "./libraries/LibContext.sol";
-import {LibGateway} from "./libraries/LibGateway.sol";
+import {LibLookup} from "./libraries/LibLookup.sol";
 import {Ownable} from "./vendor/openzeppelin/Ownable.sol";
 import {OffchainLookup} from "ens-std/EIP3668.sol";
 import {COIN_TYPE_DEFAULT, COIN_TYPE_ETH, ENSIP19} from "ens-std/ENSIP19.sol";
@@ -43,6 +43,7 @@ import {NameCoder} from "ens-std/NameCoder.sol";
 ///
 /// The context is the text record `ccip-context`: `<signer> <url> [<url>...]` (see `LibContext`).
 /// Names without their own use the one from the nearest name above that also uses this resolver.
+/// Resolving `ccip-context` answers the one in use, without asking the gateway.
 ///
 /// Setters, approvals, and ownership are the same as SharedResolver
 /// (https://github.com/ensdomains/contracts-v2/pull/421).
@@ -50,6 +51,8 @@ import {NameCoder} from "ens-std/NameCoder.sol";
 /// The owner of this contract can give it a primary name, and nothing else: it has no control over names or records.
 ///
 contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressResolver, IERC165, IERC7996 {
+    using LibLookup for LibLookup.Lookup;
+
     ////////////////////////////////////////////////////////////////////////
     // Types
     ////////////////////////////////////////////////////////////////////////
@@ -71,23 +74,12 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
         mapping(uint256 version => Record record) records;
     }
 
-    /// @dev The state of `resolve()`: what is known onchain, and what is left to ask.
-    struct Lookup {
-        bool multi; // data is multicall()
-        bytes[] results; // answers, null for missing
-        bool[] missing; // which results to ask from the gateway
-        uint256 missingCount; // if 0, nothing to ask
-        bytes request;
-        bytes signer;
-        string[] urls;
-    }
-
     ////////////////////////////////////////////////////////////////////////
     // Constants & Immutables
     ////////////////////////////////////////////////////////////////////////
 
     /// @notice The text record with the context.
-    string public constant CONTEXT_KEY = "ccip-context";
+    string public constant CONTEXT_KEY = LibContext.KEY;
 
     /// @notice The ENSv2 Root Registry contract.
     IRegistry public immutable ROOT_REGISTRY;
@@ -127,7 +119,7 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
 
     /// @inheritdoc IERC7996
     function supportsFeature(bytes4 feature) external pure returns (bool) {
-        return feature == ResolverFeatures.RESOLVE_MULTICALL;
+        return feature == ResolverFeatures.RESOLVE_MULTICALL || feature == LibContext.FEATURE;
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -218,7 +210,7 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
     /// @inheritdoc ITextSetter
     /// @dev Reverts `InvalidContext` if `key` is `ccip-context` and `value` is not a context or empty.
     function setText(bytes calldata name, string calldata key, string calldata value) external {
-        if (bytes(value).length > 0 && _isContextKey(key)) {
+        if (bytes(value).length > 0 && LibContext.isKey(key)) {
             LibContext.parse(bytes(value));
         }
         bytes32 node = _ensureRecord(name);
@@ -260,8 +252,8 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
     ///      The gateway is only asked for what is missing, eg. `multicall([a, b, c])` with `b` onchain
     ///      requests `resolve(name, multicall([a, c]))`.
     function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory) {
-        Lookup memory lu = _lookup(name, data);
-        if (lu.missingCount == 0) return _answer(lu);
+        LibLookup.Lookup memory lu = _lookup(name, data);
+        if (lu.missingCount == 0) return lu.answer();
         revert OffchainLookup(address(this), lu.urls, lu.request, this.resolveCallback.selector, abi.encode(name, data));
     }
 
@@ -274,21 +266,9 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
     /// @return The ABI-encoded answer.
     function resolveCallback(bytes calldata response, bytes calldata extraData) external view returns (bytes memory) {
         (bytes memory name, bytes memory data) = abi.decode(extraData, (bytes, bytes));
-        Lookup memory lu = _lookup(name, data);
-        if (lu.missingCount == 0) return _answer(lu);
-        bytes memory result = LibGateway.verify(lu.signer, lu.request, response);
-        if (!lu.multi) return LibGateway.unwrap(result);
-        bool failed = LibGateway.isError(result); // eg. UnreachableName, for every missing record
-        bytes[] memory answers;
-        if (!failed) {
-            answers = abi.decode(result, (bytes[]));
-            if (answers.length != lu.missingCount) revert LibGateway.InvalidResponseResult(result);
-        }
-        uint256 next;
-        for (uint256 i; i < lu.results.length; ++i) {
-            if (lu.missing[i]) lu.results[i] = failed ? result : answers[next++];
-        }
-        return _answer(lu);
+        LibLookup.Lookup memory lu = _lookup(name, data);
+        if (lu.missingCount == 0) return lu.answer();
+        return lu.finish(response);
     }
 
     /// @inheritdoc IContextResolver
@@ -312,9 +292,15 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
             (result, isFinal) = (abi.encode(r.addresses[coinType].length > 0), _getAddress(r, coinType).length > 0);
         } else if (selector == ITextResolver.text.selector) {
             (, string memory key) = abi.decode(data[4:], (bytes32, string));
-            string memory v = r.texts[key];
-            // the context can't come from the gateway it names
-            (result, isFinal) = (abi.encode(v), bytes(v).length > 0 || _isContextKey(key));
+            string memory v;
+            if (LibContext.isKey(key)) {
+                (v,) = findContext(name); // the one in use, not what is stored
+                isFinal = true; // it can't come from the gateway it names
+            } else {
+                v = r.texts[key];
+                isFinal = bytes(v).length > 0;
+            }
+            result = abi.encode(v);
         } else if (selector == IDataResolver.data.selector) {
             (, string memory key) = abi.decode(data[4:], (bytes32, string));
             bytes memory v = r.datas[key];
@@ -441,22 +427,13 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
 
     /// @dev Answer `data` onchain and prepare the request for the rest.
     ///      This is deterministic, so `resolve()` and `resolveCallback()` get the same request.
-    function _lookup(bytes memory name, bytes memory data) internal view returns (Lookup memory lu) {
+    function _lookup(bytes memory name, bytes memory data) internal view returns (LibLookup.Lookup memory lu) {
         bool onchainOnly = _record(NameCoder.namehash(name, 0)).onchainOnly;
-        bytes[] memory calls;
-        lu.multi = bytes4(data) == IMulticallable.multicall.selector;
-        if (lu.multi) {
-            calls = _decodeMulticall(data);
-        } else {
-            calls = new bytes[](1);
-            calls[0] = data;
-        }
-        lu.results = new bytes[](calls.length);
-        lu.missing = new bool[](calls.length);
-        for (uint256 i; i < calls.length; ++i) {
+        lu = LibLookup.create(data);
+        for (uint256 i; i < lu.calls.length; ++i) {
             uint256 gasBefore = gasleft();
             // external, to capture a revert from invalid calldata
-            try this.resolveOnchain(name, calls[i]) returns (bytes memory v, bool isFinal) {
+            try this.resolveOnchain(name, lu.calls[i]) returns (bytes memory v, bool isFinal) {
                 lu.results[i] = v;
                 lu.missing[i] = !isFinal;
             } catch (bytes memory err) {
@@ -465,7 +442,7 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
                 lu.results[i] = err;
                 // the gateway may know more profiles, but not recursive multicall()
                 lu.missing[i] = !onchainOnly && bytes4(err) == UnsupportedResolverProfile.selector
-                    && bytes4(calls[i]) != IMulticallable.multicall.selector;
+                    && bytes4(lu.calls[i]) != IMulticallable.multicall.selector;
             }
             if (lu.missing[i]) ++lu.missingCount;
         }
@@ -475,24 +452,7 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
             lu.missingCount = 0; // nobody to ask
             return lu;
         }
-        (lu.signer, lu.urls) = LibContext.parse(bytes(context));
-        if (lu.multi) {
-            bytes[] memory v = new bytes[](lu.missingCount);
-            uint256 next;
-            for (uint256 i; i < calls.length; ++i) {
-                if (lu.missing[i]) v[next++] = calls[i];
-            }
-            data = abi.encodeCall(IMulticallable.multicall, (v));
-        }
-        lu.request = abi.encodeCall(IExtendedResolver.resolve, (name, data));
-    }
-
-    /// @dev Encode the results in the shape of the question.
-    function _answer(Lookup memory lu) internal pure returns (bytes memory) {
-        if (lu.multi) return abi.encode(lu.results);
-        bytes memory v = lu.results[0];
-        if (LibGateway.isError(v) || v.length == 0) _revert(v);
-        return v;
+        lu.prepare(name, bytes(context));
     }
 
     /// @dev Check authorization and ensure record exists for `name`.
@@ -569,20 +529,6 @@ contract ContextResolver is Ownable, IContextResolver, IAddrResolver, IAddressRe
                 implementer = pointer;
             }
         }
-    }
-
-    /// @dev Determine if `key` is the text record with the context.
-    function _isContextKey(string memory key) internal pure returns (bool) {
-        return keccak256(bytes(key)) == keccak256(bytes(CONTEXT_KEY));
-    }
-
-    /// @dev Decode `multicall(bytes[])` calldata.
-    function _decodeMulticall(bytes memory data) internal pure returns (bytes[] memory) {
-        bytes memory args = new bytes(data.length - 4);
-        assembly ("memory-safe") {
-            mcopy(add(args, 32), add(data, 36), mload(args))
-        }
-        return abi.decode(args, (bytes[]));
     }
 
     /// @dev Revert with `v`.

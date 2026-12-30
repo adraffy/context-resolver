@@ -56,6 +56,7 @@ interface IContextResolver is ISharedResolver {
     function findContext(bytes calldata name) external view returns (string memory context, uint256 offset);
 
     /// @notice Answer one record from onchain data.
+    ///         `text("ccip-context")` is the same as `findContext(name)`, so it may be inherited.
     ///         Reverts `UnsupportedResolverProfile` if it can only exist offchain.
     /// @param name The DNS-encoded name.
     /// @param data The resolver profile calldata. Not `multicall()`.

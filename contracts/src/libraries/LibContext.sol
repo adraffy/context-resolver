@@ -12,6 +12,14 @@ pragma solidity >=0.8.24;
 ///      eg. `0x51050ec063d393217B436747617aD1C2285Aeeee https://gateway.example`
 ///
 library LibContext {
+    /// @dev The text record with the context.
+    string internal constant KEY = "ccip-context";
+
+    /// @dev Resolver feature: `resolve(name, text(node, "ccip-context"))` is the context in use for `name`,
+    ///      or empty if there is none. It never comes from a gateway.
+    ///      Feature: `0xfffa5fed`
+    bytes4 internal constant FEATURE = bytes4(keccak256("eth.ens.resolver.ccip-context"));
+
     /// @notice The context is not `<signer> <url> [<url>...]`.
     /// @dev Error selector: `0x206fb1e7`
     error InvalidContext(bytes context);
@@ -47,6 +55,11 @@ library LibContext {
             (start, end) = _next(context, end);
             urls[i] = string(_slice(context, start, end));
         }
+    }
+
+    /// @dev Determine if `key` is the text record with the context.
+    function isKey(string memory key) internal pure returns (bool) {
+        return keccak256(bytes(key)) == keccak256(bytes(KEY));
     }
 
     /// @dev Find the next word at or after `pos`. Empty (`start == end`) if there are no more.

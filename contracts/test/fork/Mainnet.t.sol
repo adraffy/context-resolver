@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {ContextDNSResolver} from "../../src/ContextDNSResolver.sol";
 import {ContextResolver} from "../../src/ContextResolver.sol";
+import {LibContext} from "../../src/libraries/LibContext.sol";
 import {LibGateway} from "../../src/libraries/LibGateway.sol";
 import {Ownable} from "../../src/vendor/openzeppelin/Ownable.sol";
 import {EIP3668} from "ens-std/EIP3668.sol";
@@ -36,6 +37,7 @@ interface IBatchGateway {
 
 interface IDNSTLDResolver {
     function DNSSEC_ORACLE() external view returns (address);
+    function getResolver(bytes calldata name) external view returns (address, bool);
 }
 
 interface IReverseRegistrar {
@@ -143,6 +145,16 @@ contract MainnetForkTest is ResolverTest {
 
     function test_offchain() external view {
         _expectOffchain(name, avatar, abi.encode("offchain"));
+    }
+
+    /// @dev The context in use can be read like any other record.
+    function test_context() external {
+        bytes memory data = abi.encodeCall(ITextResolver.text, (bytes32(0), "ccip-context"));
+        _expectOnchain(name, data, abi.encode(makeContext(gateway.addr)));
+        _expectOnchain(wildName, data, abi.encode(makeContext(gateway.addr)));
+        vm.prank(alice);
+        resolver.setText(name, "ccip-context", "");
+        _expectOnchain(wildName, data, abi.encode(""));
     }
 
     function test_offchain_wildcard() external view {
@@ -298,7 +310,37 @@ contract MainnetForkTest is ResolverTest {
 
     /// @dev UniversalResolver => DNSTLDResolver => ContextDNSResolver. Only the DNSSEC proof is a mock.
     function test_dns() external {
-        bytes memory dnsName = NameCoder.encode("context-resolver-test.xyz");
+        bytes memory dnsName = _mockDNS();
+        EIP3668.Params memory lu = _lookup(dnsName, avatar); // TXT record
+        bytes memory proof = abi.encode(new bytes[](0));
+        lu = expectLookup(lu.sender, abi.encodeWithSelector(lu.callbackFunction, proof, lu.extraData));
+        assertEq(lu.urls[0], URL);
+        assertEq(lu.callData, resolveCall(dnsName, avatar));
+        bytes memory answer = abi.encode("offchain");
+        expectAnswer(lu, sign(gateway, address(dnsResolver), lu.callData, answer), answer);
+    }
+
+    /// @dev Like a tool: find the resolver of a DNS name, check the feature, and read the context.
+    ///      Only the TXT record is offchain.
+    function test_dns_context() external {
+        bytes memory dnsName = _mockDNS();
+        bytes memory proof = abi.encode(new bytes[](0));
+        (address found,,) = UNIVERSAL_RESOLVER.findResolver(dnsName);
+
+        EIP3668.Params memory lu = expectLookup(found, abi.encodeCall(IDNSTLDResolver.getResolver, (dnsName)));
+        (bool ok, bytes memory v) = found.staticcall(abi.encodeWithSelector(lu.callbackFunction, proof, lu.extraData));
+        assertTrue(ok);
+        (address underlying,) = abi.decode(v, (address, bool));
+        assertEq(underlying, address(dnsResolver));
+        assertTrue(ContextDNSResolver(underlying).supportsFeature(LibContext.FEATURE));
+
+        lu = _lookup(dnsName, abi.encodeCall(ITextResolver.text, (bytes32(0), "ccip-context")));
+        expectAnswer(lu, proof, abi.encode(makeContext(gateway.addr)));
+    }
+
+    /// @dev Mock the DNSSEC proof of a TXT record with a context.
+    function _mockDNS() internal returns (bytes memory dnsName) {
+        dnsName = NameCoder.encode("context-resolver-test.xyz");
         bytes memory txt =
             bytes(string.concat("ENS1 ", vm.toString(address(dnsResolver)), " ", makeContext(gateway.addr)));
         bytes memory rdata = _txtChunks(txt, 100); // more than one string
@@ -311,14 +353,6 @@ contract MainnetForkTest is ResolverTest {
                 uint32(block.timestamp)
             )
         );
-
-        EIP3668.Params memory lu = _lookup(dnsName, avatar); // TXT record
-        bytes memory proof = abi.encode(new bytes[](0));
-        lu = expectLookup(lu.sender, abi.encodeWithSelector(lu.callbackFunction, proof, lu.extraData));
-        assertEq(lu.urls[0], URL);
-        assertEq(lu.callData, resolveCall(dnsName, avatar));
-        bytes memory answer = abi.encode("offchain");
-        expectAnswer(lu, sign(gateway, address(dnsResolver), lu.callData, answer), answer);
     }
 
     /// @dev Encode a TXT record as strings of up to `size` bytes.

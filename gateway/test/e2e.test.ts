@@ -208,6 +208,31 @@ describe("ContextDNSResolver", () => {
 		expect(decodeText(result)).toBe("offchain dns");
 	});
 
+	test("ccip-context isn't asked from the gateway", async () => {
+		const resolveDNS = (data: Hex) =>
+			chain.client.readContract({
+				...dnsResolver,
+				functionName: "resolve",
+				args: [dnsEncode(name), data, context()],
+			});
+		const expected = signerContext(dnsResolver.address);
+		requests.length = 0;
+		expect(decodeText(await resolveDNS(text("ccip-context")))).toBe(expected);
+		expect(requests).toEqual([]);
+		const data = encodeFunctionData({
+			abi: profiles,
+			functionName: "multicall",
+			args: [["a", "ccip-context", "a"].map(text)],
+		});
+		const answers = decodeFunctionResult({
+			abi: profiles,
+			functionName: "multicall",
+			data: await resolveDNS(data),
+		});
+		expect(answers.map(decodeText)).toEqual(["offchain dns", expected, "offchain dns"]);
+		expect(requests).toEqual([`${name}:a`, `${name}:a`]);
+	});
+
 	// the gateway sees the relay as the sender
 	test("through ENSv1 OffchainDNSResolver", async () => {
 		const relay = await chain.deploy("MockOffchainDNSResolver", relayAbi);

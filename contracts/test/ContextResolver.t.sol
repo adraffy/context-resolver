@@ -151,7 +151,49 @@ contract ContextResolverTest is ResolverTest {
     function test_context_neverOffchain() external view {
         bytes memory data = abi.encodeCall(ITextResolver.text, (bytes32(0), CONTEXT_KEY));
         assertEq(resolver.resolve(name, data), abi.encode(makeContext(gateway.addr)));
-        assertEq(resolver.resolve(bobName, data), abi.encode("")); // inherited
+        assertEq(resolver.resolve(bobName, data), abi.encode(makeContext(gateway.addr))); // inherited
+    }
+
+    /// @dev Feature: `text(ccip-context)` is the context in use.
+    function test_context_feature() external {
+        assertTrue(resolver.supportsFeature(bytes4(keccak256("eth.ens.resolver.ccip-context"))));
+        bytes memory data = abi.encodeCall(ITextResolver.text, (bytes32(0), CONTEXT_KEY));
+        bytes memory inherited = abi.encode(makeContext(gateway.addr));
+        assertEq(resolver.resolve(bobName, data), inherited);
+        assertEq(resolver.resolve(wildName, data), inherited);
+        assertEq(resolver.resolve(wildName, multicallData(toArray(data))), abi.encode(toArray(inherited)));
+
+        vm.prank(bob);
+        _setContext(bobName, otherGateway.addr);
+        assertEq(resolver.resolve(bobName, data), abi.encode(makeContext(otherGateway.addr)));
+        assertEq(resolver.resolve(wildName, data), inherited);
+
+        resolver.setOnchainOnly(name, true);
+        resolver.setText(name, CONTEXT_KEY, "");
+        assertEq(resolver.resolve(name, data), abi.encode(""));
+        assertEq(resolver.resolve(wildName, data), abi.encode(""));
+    }
+
+    /// @dev Always what `resolve()` would use, not what is stored.
+    function test_context_sameAsFindContext() external {
+        vm.prank(bob);
+        _setContext(bobName, otherGateway.addr);
+        _expectSameContext(bobName);
+        subRegistry.set("bob", bob, address(1), IRegistry(address(0))); // left this resolver
+        _expectSameContext(bobName);
+        resolver.setOnchainOnly(name, true);
+        _expectSameContext(name);
+        _expectSameContext(bobName);
+        _expectSameContext(wildName);
+        ethRegistry.set("raffy", address(this), address(1), subRegistry);
+        _expectSameContext(name);
+        _expectSameContext(wildName);
+    }
+
+    function _expectSameContext(bytes memory name_) internal view {
+        (string memory context,) = resolver.findContext(name_);
+        bytes memory data = abi.encodeCall(ITextResolver.text, (bytes32(0), CONTEXT_KEY));
+        assertEq(resolver.resolve(name_, data), abi.encode(context));
     }
 
     function test_defaultAddress_beatsOffchain() external {
@@ -380,6 +422,12 @@ contract ContextResolverTest is ResolverTest {
         EIP3668.Params memory lu = _lookup(name, data);
         bytes memory response = _sign(lu, abi.encode(toArray(abi.encode("offchain"))));
         _sweepGas(abi.encodeWithSelector(lu.callbackFunction, response, lu.extraData));
+    }
+
+    function test_context_lowGas() external view {
+        bytes memory data = abi.encodeCall(ITextResolver.text, (bytes32(0), CONTEXT_KEY));
+        _sweepGas(resolveCall(wildName, data));
+        _sweepGas(resolveCall(wildName, multicallData(toArray(data, data))));
     }
 
     /// @dev Expect that `call` has the same result with any amount of gas, unless it runs out.
