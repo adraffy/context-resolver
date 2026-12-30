@@ -129,7 +129,7 @@ Unlike `SharedResolver`, the contracts are `Ownable` instead of `DelegatedContra
 Requires [Foundry](https://getfoundry.sh) and [Bun](https://bun.sh).
 
 ```sh
-git submodule update --init # ens-std, and forge-std for tests
+(cd contracts && forge i) # ens-std, and forge-std for tests
 (cd contracts && forge test)
 (cd gateway && bun install && bun test) # end to end, uses anvil
 (cd contracts && FOUNDRY_PROFILE=fork forge test) # with the ENSv2 contracts on mainnet
@@ -180,8 +180,8 @@ the new version, the gateway logs why and keeps using the last one.
 ### Dependencies
 
 - [ens-std](https://github.com/ensdomains/ens-std): ENS interfaces and libraries, as a submodule. It's still changing, so it's pinned to a commit.
-  To update: `cd contracts && forge update`, then run the tests and commit.
-  Don't use `forge install` for setup: it adds other paths to `foundry.lock`, and then `forge update` fails
+  To update: `cd contracts && forge i ensdomains/ens-std@<commit>` with the full hash, then run the tests and commit.
+  `forge update` doesn't work here: in a subfolder, it expects other paths in `foundry.lock` than `forge i` writes
 - `contracts/src/vendor/openzeppelin` has copies of `Ownable`, `Context`, and two interfaces: ERC-1271 and ERC-7913. The first line of each file has its source
 
 ## License
