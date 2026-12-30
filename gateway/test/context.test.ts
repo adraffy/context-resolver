@@ -22,9 +22,7 @@ describe("context", () => {
 		expect(() => formatContext({ signer, urls: ["https://a b"] })).toThrow("invalid url");
 	});
 	test("gatewayURL", () => {
-		expect(gatewayURL("https://a/x?y=1", { origin: signer, chainId: 1 })).toBe(
-			`https://a/x?y=1&origin=${signer}&chainId=1`,
-		);
+		expect(gatewayURL("https://a/x?y=1", { origin: signer })).toBe(`https://a/x?y=1&origin=${signer}`);
 		expect(gatewayURL("https://a/{sender}/{data}", { origin: signer })).toBe(
 			`https://a/{sender}/{data}?origin=${signer}`,
 		);

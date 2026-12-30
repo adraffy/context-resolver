@@ -144,10 +144,11 @@ Run the demo gateway:
 ```sh
 cd gateway
 cp .env.example .env # add GATEWAY_PRIVATE_KEY
-bun start            # prints the context for each of RESOLVERS
+bun start            # prints the context to use
 ```
 
-- it uses ezccip, so its URL needs `?origin=<resolver>`: the printed context has it, and requests without it are rejected
+- in the printed context, put the public URL of your gateway and the address of the [resolver](#deployments)
+- it uses ezccip, so the URL needs `?origin=<resolver>`: requests without it are rejected
 - for another source, or a signer that isn't a private key, use [`serveGateway()`](gateway/src/gateway.ts)
 
 ### Records of the demo gateway

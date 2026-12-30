@@ -27,14 +27,13 @@ export function parseContext(context: string): Context {
 }
 
 /**
- * Adds the resolver to a gateway URL, as `?origin=0x...&chainId=1`.
+ * Adds the resolver to a gateway URL, as `?origin=0x...`.
  *
  * The signature is only valid for one resolver, and the request doesn't say which:
  * its `sender` is whoever relayed the lookup, eg. the UniversalResolver.
  */
-export function gatewayURL(endpoint: string, { origin, chainId }: { origin: Address; chainId?: number }): string {
+export function gatewayURL(endpoint: string, { origin }: { origin: Address }): string {
 	const params = new URLSearchParams({ origin: getAddress(origin) });
-	if (chainId !== undefined) params.set("chainId", String(chainId));
 	// not `new URL()`: it would encode the EIP-3668 placeholders `{sender}` and `{data}`
 	return `${endpoint}${endpoint.includes("?") ? "&" : "?"}${params}`;
 }
