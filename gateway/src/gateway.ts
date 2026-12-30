@@ -5,7 +5,6 @@ import {
 	ensProtocol,
 	originFromQuery,
 	type SignerLike,
-	toSigner,
 } from "@adraffy/ezccip";
 import { type EZCCIPServer, serveEZCCIP } from "@adraffy/ezccip/serve";
 import type { Address } from "viem";
@@ -40,10 +39,9 @@ export type Gateway = EZCCIPServer & {
 };
 
 /** Starts a gateway for `ContextResolver` and `ContextDNSResolver`: signs with the "ens" protocol. */
-export async function serveGateway(options: GatewayOptions): Promise<Gateway> {
-	const { resolve, ttl, port, hostname, log } = options;
-	const signer = toSigner(options.signer);
-	const ezccip = new EZCCIP({ protocol: ensProtocol(signer), ttl }).enableENSIP10({ resolve });
+export async function serveGateway({ signer, resolve, ttl, port, hostname, log }: GatewayOptions): Promise<Gateway> {
+	const protocol = ensProtocol(signer);
+	const ezccip = new EZCCIP({ protocol, ttl }).enableENSIP10({ resolve });
 	const server = await serveEZCCIP(ezccip, {
 		...(port !== undefined && { port }),
 		...(hostname !== undefined && { hostname }),
@@ -55,5 +53,5 @@ export async function serveGateway(options: GatewayOptions): Promise<Gateway> {
 			return { origin, chainId };
 		},
 	});
-	return { ...server, signerAddress: signer.address };
+	return { ...server, signerAddress: protocol.signerAddress };
 }
