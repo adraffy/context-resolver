@@ -15,7 +15,7 @@ import {
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { formatContext, gatewayURL } from "../src/context.js";
 import { serveGateway } from "../src/gateway.js";
-import { createStaticProvider } from "../src/records.js";
+import { createNamespaceProvider } from "../src/records.js";
 import { dnsEncode, profiles, startChain, text } from "./fixture.js";
 
 const registryAbi = parseAbi(["function set(string label, address owner, address resolver, address subregistry)"]);
@@ -51,7 +51,7 @@ let resolver: Deployed<typeof resolverAbi>;
 let dnsResolver: Deployed<typeof dnsResolverAbi>;
 const requests: string[] = []; // names and keys the gateway was asked for
 
-const resolve = createStaticProvider({
+const resolve = createNamespaceProvider({
 	[NAME]: { text: { a: "offchain a", b: "offchain b", c: "offchain c" } },
 	[`*.${NAME}`]: { text: { a: "offchain wildcard" } },
 	"raffy.xyz": { text: { a: "offchain dns" } },

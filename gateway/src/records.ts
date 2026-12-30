@@ -1,5 +1,5 @@
 import type { BytesLike, ENSRecord, ENSRecordProvider, ReadContext } from "@adraffy/ezccip";
-import { type Hex, isHex } from "viem";
+import { isHex } from "viem";
 import { normalize } from "viem/ens";
 
 /** What the functions of a `Namespace` know about the request. */
@@ -41,23 +41,6 @@ export type RecordData = {
  * Without records (`undefined` or `null`), the name doesn't exist.
  */
 export type Namespace = Record<string, Value<RecordData>>;
-
-/** The part of a `Namespace` that can be JSON. */
-export type StaticRecords = Record<
-	string,
-	{
-		addr?: Record<string, Hex>;
-		text?: Record<string, string>;
-		data?: Record<string, Hex>;
-		contenthash?: Hex;
-		name?: string;
-	} | null
->;
-
-/** Serves records from plain JSON. Throws if anything in it is malformed. */
-export function createStaticProvider(records: StaticRecords): ENSRecordProvider {
-	return createNamespaceProvider(records);
-}
 
 /** Serves records from values and functions. Throws if any of the values are malformed. */
 export function createNamespaceProvider(namespace: Namespace): ENSRecordProvider {

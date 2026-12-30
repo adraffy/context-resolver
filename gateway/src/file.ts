@@ -1,7 +1,7 @@
 import { readFileSync, realpathSync, unwatchFile, watchFile } from "node:fs";
 import { dirname, resolve as resolvePath } from "node:path";
 import type { ENSRecordProvider } from "@adraffy/ezccip";
-import { createNamespaceProvider, createStaticProvider } from "./records.js";
+import { createNamespaceProvider } from "./records.js";
 
 export type FileProviderOptions = {
 	/** How often to check for changes, in milliseconds. (default: 500) */
@@ -17,9 +17,8 @@ export type FileProvider = {
 };
 
 /**
- * Serves the records of a file, and loads it again when it changes.
- * - `.json`: `StaticRecords`
- * - `.ts` or `.js`: a module that exports a `Namespace` as default. It also reloads if one of its relative imports changes
+ * Serves the records of a module that exports a `Namespace` as default.
+ * Loads it again when it changes, or one of its relative imports does.
  *
  * Throws if it can't be loaded. If that happens after a change, it keeps the records from before until it's fixed.
  */
@@ -28,16 +27,14 @@ export async function createFileProvider(
 	{ interval = 500, log = true }: FileProviderOptions = {},
 ): Promise<FileProvider> {
 	const path = resolvePath(file);
-	const isJSON = path.endsWith(".json");
 	let files = new Set<string>();
 
 	async function load(): Promise<ENSRecordProvider> {
 		// watch first, so nothing is missed while loading
-		const next = isJSON ? new Set([path]) : findModules(path);
+		const next = findModules(path);
 		for (const x of next) if (!files.has(x)) watchFile(x, { interval, persistent: false }, reload);
 		for (const x of files) if (!next.has(x)) unwatchFile(x, reload);
 		files = next;
-		if (isJSON) return createStaticProvider(await Bun.file(path).json());
 		for (const x of files) delete require.cache[x]; // otherwise, import() returns the same module
 		const { default: namespace } = await import(realpathSync(path)); // cached by real path
 		if (!namespace || typeof namespace !== "object")

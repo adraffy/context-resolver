@@ -1,9 +1,0 @@
-{
-	"raffy.eth": {
-		"addr": { "60": "0x51050ec063d393217B436747617aD1C2285Aeeee" },
-		"text": { "description": "served offchain", "url": "https://raffy.xyz" }
-	},
-	"*.raffy.eth": {
-		"text": { "description": "any name below raffy.eth" }
-	}
-}

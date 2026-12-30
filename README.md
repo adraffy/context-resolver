@@ -153,10 +153,8 @@ bun start            # prints the signer
 
 ### Records of the demo gateway
 
-`RECORDS` is a file with records by name. `*.raffy.eth` answers any name below `raffy.eth` without its own.
-
-- **JSON**, eg. [`records.json`](gateway/records.json)
-- **Code**, eg. [`namespace.ts`](gateway/namespace.ts): the same format, but a name, a profile, or a single record can be a function
+`RECORDS` is a module with records by name, eg. [`namespace.ts`](gateway/namespace.ts). `*.raffy.eth` answers any name
+below `raffy.eth` without its own. A name, a profile, or a single record can be a value or a function:
 
 ```ts
 export default {
@@ -175,8 +173,8 @@ export default {
 } satisfies Namespace;
 ```
 
-Both reload when the file changes, or for code, when one of its relative imports does. If there is something wrong with
-the new version, the gateway logs why and keeps using the last one.
+It reloads when the file changes, or one of its relative imports does. If there is something wrong with the new version,
+the gateway logs why and keeps using the last one.
 
 ### Dependencies
 

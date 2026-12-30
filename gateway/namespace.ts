@@ -1,7 +1,6 @@
 import type { Namespace } from "./src/records.js";
 
-// RECORDS=namespace.ts bun start
-// edit this while it's running!
+// the records of `bun start`: edit this while it's running!
 
 export default {
 	"raffy.eth": {

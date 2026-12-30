@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ENSRecord, ENSRecordProvider, ReadContext } from "@adraffy/ezccip";
 import namespace from "../namespace.js";
-import { createNamespaceProvider, createStaticProvider } from "../src/records.js";
+import { createNamespaceProvider } from "../src/records.js";
 
 const ctx = { origin: "0x51050ec063d393217B436747617aD1C2285Aeeee" } as Partial<ReadContext> as ReadContext;
 
@@ -9,9 +9,9 @@ const getRecord = (resolve: ENSRecordProvider, name: string) => resolve(name, ct
 const getText = async (resolve: ENSRecordProvider, name: string, key = "k") =>
 	(await getRecord(resolve, name))?.text?.(key);
 
-describe("static", () => {
+describe("values", () => {
 	test("exact, then nearest wildcard", async () => {
-		const resolve = createStaticProvider({
+		const resolve = createNamespaceProvider({
 			"a.eth": { text: { k: "a" } },
 			"*.a.eth": { text: { k: "*.a" } },
 			"*.b.a.eth": { text: { k: "*.b.a" } },
@@ -25,7 +25,7 @@ describe("static", () => {
 		expect(await getRecord(resolve, "b.eth")).toBeUndefined();
 	});
 	test("malformed", () => {
-		const create = (records: any) => () => createStaticProvider(records);
+		const create = (records: any) => () => createNamespaceProvider(records);
 		expect(create({ "A.eth": {} })).toThrow("not normalized");
 		expect(create({ "a.eth": "0x" })).toThrow("a.eth: records are not an object");
 		expect(create({ "a.eth": { addr: { 60: "raffy.eth" } } })).toThrow("a.eth: addr 60 is not hex");
@@ -34,7 +34,7 @@ describe("static", () => {
 	});
 });
 
-describe("namespace", () => {
+describe("functions", () => {
 	test("only computes what is asked", async () => {
 		const calls: string[] = [];
 		const resolve = createNamespaceProvider({
