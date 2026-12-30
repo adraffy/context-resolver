@@ -158,18 +158,18 @@ below `raffy.eth` without its own. A name, a profile, or a single record can be 
 
 ```ts
 export default {
-	"raffy.eth": {
-		addr: { 60: "0x51050ec063d393217B436747617aD1C2285Aeeee" },
-		text: {
-			description: "p ^ ~p",
-			location: () => new Date().toLocaleString(), // only runs when it's asked for
-		},
-	},
-	"*.nft.raffy.eth": async ({ sub }) => { // chonk.nft.raffy.eth => "chonk"
-		const nft = await fetchNFT(sub);
-		if (nft) return { text: { avatar: nft.image } }; // otherwise, the name doesn't exist
-	},
-	"*.raffy.eth": { text: (key, { name }) => `${key} of ${name}` },
+    "raffy.eth": {
+        addr: { 60: "0x51050ec063d393217B436747617aD1C2285Aeeee" },
+        text: {
+            description: "p ^ ~p",
+            location: () => new Date().toLocaleString(), // only runs when it's asked for
+        },
+    },
+    "*.nft.raffy.eth": async ({ sub }) => { // chonk.nft.raffy.eth => "chonk"
+        const nft = await fetchNFT(sub);
+        if (nft) return { text: { avatar: nft.image } }; // otherwise, the name doesn't exist
+    },
+    "*.raffy.eth": { text: (key, { name }) => `${key} of ${name}` },
 } satisfies Namespace;
 ```
 
@@ -178,6 +178,26 @@ the gateway logs why and keeps using the last one.
 
 For your own records, copy `namespace.ts` to `namespace.local.ts`, and set `RECORDS=namespace.local.ts` in `.env`.
 Git ignores both files, so you can still pull updates.
+
+### Try the demo with a DNS name
+
+`ContextDNSResolver` is already deployed, so all you need is a DNS name with DNSSEC, and a public URL for the gateway.
+
+1. Create `namespace.local.ts` as above, and add your name to it:
+
+    ```ts
+    "example.com": { text: { description: "hello from my gateway" } },
+    ```
+
+2. Run `bun start`, and make it available at a public URL, eg. `https://gateway.example`. It prints the signer.
+
+3. Add a TXT record to `example.com`, with your signer and URL. The resolver is there twice: ENS needs it, and so does the gateway.
+
+    ```
+    ENS1 0x0000000000813c263D519178d7F575C6775952F1 <signer> https://gateway.example/?origin=0x0000000000813c263D519178d7F575C6775952F1
+    ```
+
+4. [Resolve](docs/gateway.md#5-try-it) the `description` of `example.com`. That page also explains the usual errors.
 
 ### Dependencies
 

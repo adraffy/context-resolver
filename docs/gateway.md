@@ -30,32 +30,32 @@ import { serveEZCCIP } from "@adraffy/ezccip/serve";
 import type { Hex } from "viem";
 
 const ezccip = new EZCCIP({
-	protocol: ensProtocol(process.env.GATEWAY_PRIVATE_KEY as Hex),
+    protocol: ensProtocol(process.env.GATEWAY_PRIVATE_KEY as Hex),
 });
 
 // your part: find the records of a name in a database, an API, ...
 ezccip.enableENSIP10({
-	async resolve(name) {
-		if (name !== "raffy.eth") return; // the name doesn't exist
-		return {
-			text(key) {
-				if (key === "description") return "hello from my gateway";
-			},
-			addr(coinType) {
-				if (coinType === 60n) return "0x51050ec063d393217B436747617aD1C2285Aeeee";
-			},
-		};
-	},
+    async resolve(name) {
+        if (name !== "raffy.eth") return; // the name doesn't exist
+        return {
+            text(key) {
+                if (key === "description") return "hello from my gateway";
+            },
+            addr(coinType) {
+                if (coinType === 60n) return "0x51050ec063d393217B436747617aD1C2285Aeeee";
+            },
+        };
+    },
 });
 
 await serveEZCCIP(ezccip, {
-	port: 8016,
-	// sign for the resolver, which is in the URL. the sender is usually another contract
-	parseOrigin(url) {
-		const { origin, chainId } = originFromQuery(url);
-		if (!origin) throw new CCIPReadError("add ?origin=<resolver> to the gateway url", { status: 400 });
-		return { origin, chainId };
-	},
+    port: 8016,
+    // sign for the resolver, which is in the URL. the sender is usually another contract
+    parseOrigin(url) {
+        const { origin, chainId } = originFromQuery(url);
+        if (!origin) throw new CCIPReadError("add ?origin=<resolver> to the gateway url", { status: 400 });
+        return { origin, chainId };
+    },
 });
 ```
 
@@ -84,14 +84,14 @@ import { type Address, parseAbi, toHex, type WalletClient } from "viem";
 import { packetToBytes } from "viem/ens";
 
 export function setContext(wallet: WalletClient, resolver: Address, name: string, context: string) {
-	return wallet.writeContract({
-		account: wallet.account!,
-		chain: wallet.chain,
-		address: resolver,
-		abi: parseAbi(["function setText(bytes name, string key, string value)"]),
-		functionName: "setText",
-		args: [toHex(packetToBytes(name)), "ccip-context", context],
-	});
+    return wallet.writeContract({
+        account: wallet.account!,
+        chain: wallet.chain,
+        address: resolver,
+        abi: parseAbi(["function setText(bytes name, string key, string value)"]),
+        functionName: "setText",
+        args: [toHex(packetToBytes(name)), "ccip-context", context],
+    });
 }
 ```
 
