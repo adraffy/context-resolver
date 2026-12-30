@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { EZCCIPServer } from "@adraffy/ezccip/serve";
 import { p256 } from "@noble/curves/p256";
 import {
 	type Address,
@@ -11,9 +12,9 @@ import {
 	toHex,
 	zeroAddress,
 } from "viem";
-import { generatePrivateKey } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { formatContext, gatewayURL } from "../src/context.js";
-import { type Gateway, serveGateway } from "../src/gateway.js";
+import { serveGateway } from "../src/gateway.js";
 import { createStaticProvider } from "../src/records.js";
 import { dnsEncode, profiles, startChain, text } from "./fixture.js";
 
@@ -40,10 +41,12 @@ const relayAbi = parseAbi([
 
 const NAME = "raffy.eth";
 
+const account = privateKeyToAccount(generatePrivateKey()); // signs for the gateway
+
 type Deployed<abi> = { address: Address; abi: abi };
 
 let chain: Awaited<ReturnType<typeof startChain>>;
-let gateway: Gateway;
+let gateway: EZCCIPServer;
 let resolver: Deployed<typeof resolverAbi>;
 let dnsResolver: Deployed<typeof dnsResolverAbi>;
 const requests: string[] = []; // names and keys the gateway was asked for
@@ -54,7 +57,7 @@ const resolve = createStaticProvider({
 	"raffy.xyz": { text: { a: "offchain dns" } },
 });
 
-function signerContext(origin: Address, server = gateway, signer: Hex = server.signerAddress) {
+function signerContext(origin: Address, server = gateway, signer: Hex = account.address) {
 	return formatContext({ signer, urls: [gatewayURL(server.endpoint, { origin })] });
 }
 
@@ -82,7 +85,7 @@ async function getTexts(keys: string[], name = NAME) {
 beforeAll(async () => {
 	chain = await startChain();
 	gateway = await serveGateway({
-		signer: generatePrivateKey(),
+		signer: account,
 		log: false,
 		async resolve(name, ctx, history) {
 			const record = await resolve(name, ctx, history);
@@ -156,7 +159,7 @@ describe("ContextResolver", () => {
 	test("get instead of post", async () => {
 		const context = signerContext(resolver.address);
 		const url = gatewayURL(`${gateway.endpoint}/{sender}/{data}.json`, { origin: resolver.address });
-		await setText("ccip-context", formatContext({ signer: gateway.signerAddress, urls: [url] }));
+		await setText("ccip-context", formatContext({ signer: account.address, urls: [url] }));
 		expect(await getText("a")).toBe("offchain a");
 		await setText("ccip-context", context);
 	});
@@ -168,7 +171,7 @@ describe("ContextResolver", () => {
 	});
 
 	test("url without origin", async () => {
-		await setText("ccip-context", formatContext({ signer: gateway.signerAddress, urls: [gateway.endpoint] }));
+		await setText("ccip-context", formatContext({ signer: account.address, urls: [gateway.endpoint] }));
 		await expect(getText("a")).rejects.toThrow("add ?origin=");
 		await setText("ccip-context", signerContext(resolver.address));
 	});

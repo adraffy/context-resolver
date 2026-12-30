@@ -7,14 +7,12 @@ import {
 	type SignerLike,
 } from "@adraffy/ezccip";
 import { type EZCCIPServer, serveEZCCIP } from "@adraffy/ezccip/serve";
-import type { Address } from "viem";
 
 export type GatewayOptions = {
 	/**
 	 * A private key, a viem `LocalAccount`, or `{ address, sign({ hash }) }`.
 	 *
-	 * For an ERC-7913 key, `sign()` returns the signature its verifier expects.
-	 * `address` is only used for logs and `signerAddress`.
+	 * For an ERC-7913 key, `sign()` returns the signature its verifier expects. `address` is only used for logs.
 	 */
 	signer: SignerLike;
 	/** Finds the records of a name. */
@@ -29,20 +27,10 @@ export type GatewayOptions = {
 	log?: boolean;
 };
 
-export type Gateway = EZCCIPServer & {
-	/**
-	 * The signer to put in the context.
-	 *
-	 * For an ERC-7913 key, it's only the `address` from the options: the context needs `verifier || key`.
-	 */
-	readonly signerAddress: Address;
-};
-
 /** Starts a gateway for `ContextResolver` and `ContextDNSResolver`: signs with the "ens" protocol. */
-export async function serveGateway({ signer, resolve, ttl, port, hostname, log }: GatewayOptions): Promise<Gateway> {
-	const protocol = ensProtocol(signer);
-	const ezccip = new EZCCIP({ protocol, ttl }).enableENSIP10({ resolve });
-	const server = await serveEZCCIP(ezccip, {
+export function serveGateway({ signer, resolve, ttl, port, hostname, log }: GatewayOptions): Promise<EZCCIPServer> {
+	const ezccip = new EZCCIP({ protocol: ensProtocol(signer), ttl }).enableENSIP10({ resolve });
+	return serveEZCCIP(ezccip, {
 		...(port !== undefined && { port }),
 		...(hostname !== undefined && { hostname }),
 		...(log !== undefined && { log }),
@@ -53,5 +41,4 @@ export async function serveGateway({ signer, resolve, ttl, port, hostname, log }
 			return { origin, chainId };
 		},
 	});
-	return { ...server, signerAddress: protocol.signerAddress };
 }
