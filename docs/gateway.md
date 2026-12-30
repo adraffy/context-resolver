@@ -2,7 +2,7 @@
 
 How to answer for your names from a blank project, with [Bun](https://bun.sh) and [ezccip](https://github.com/adraffy/ezccip.js).
 
-`<resolver>` is the address of the contract your names use: `ContextResolver` for ENS names, or `ContextDNSResolver` for DNS names.
+`<resolver>` is the address of the contract your names use: `ContextResolver` for ENS names, or `ContextDNSResolver` for DNS names ([deployments](../README.md#deployments)).
 
 ## 1. Create a project
 

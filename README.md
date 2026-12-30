@@ -14,7 +14,14 @@ Bring your own gateway: any CCIP-Read server that [signs for the resolver](#cont
 - [`gateway/`](gateway) is a demo, and what the tests use
 
 This is a new version of [TheOffchainResolver](https://etherscan.io/address/0x84c5AdB77dd9f362A1a3480009992d8d47325dc3#code) (TOR)
-for ENSv2, based on [`SharedResolver`](https://github.com/ensdomains/contracts-v2/pull/421). Not audited or deployed.
+for ENSv2, based on [`SharedResolver`](https://github.com/ensdomains/contracts-v2/pull/421). Not audited.
+
+### Deployments
+
+| Contract | Mainnet |
+| --- | --- |
+| `ContextDNSResolver` | [`0x0000000000813c263D519178d7F575C6775952F1`](https://etherscan.io/address/0x0000000000813c263D519178d7F575C6775952F1#code) |
+| `ContextResolver` | not yet |
 
 ## Context
 
